@@ -422,7 +422,10 @@ By changing `chatter` to `/chatter` or `~/chatter` you can obtain different resu
 
 Automated bridging creates bridges for topics and services that appear on both ROS and Gazebo with matching names and compatible types.
 
-**NOTE**: CLI tools such as `ros2 topic echo` and `gz topic -e` may not work as expected when used as endpoints to trigger automated bridging. `ros2 topic echo` may fail if no ROS publisher exists yet, before the automated bridge is created. `gz topic -e` creates a raw subscription whose discovered Gazebo message type is `google.protobuf.Message`, so the automated bridge cannot determine the corresponding ROS-Gazebo type mapping.
+**Note:** CLI tools such as `ros2 topic echo` and `gz topic -e` may not work as expected when used as endpoints to trigger automated bridging.
+- `ros2 topic echo` requires an explicitly specified message type if no ROS publisher exists yet. For example, `ros2 topic echo /odom` will fail to trigger automated bridging if no ROS publisher exists on `/odom`, because the message type cannot be determined. In contrast, `ros2 topic echo /odom nav_msgs/msg/Odometry` explicitly specifies the message type, allowing the subscriber to be created and automated bridging to be triggered if a matching Gazebo publisher exists.
+- `gz topic -e` creates a raw subscription whose discovered Gazebo message type is `google.protobuf.Message`, so the automated bridge cannot determine the corresponding ROS-Gazebo type mapping.
+
 
 The `automated_bridge.include_patterns` and `automated_bridge.exclude_patterns` parameters accept [regular expression](https://en.wikipedia.org/wiki/Regular_expression) patterns.
 
