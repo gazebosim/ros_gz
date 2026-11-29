@@ -1,7 +1,9 @@
 <launch>
   <gz_server
     world_sdf_file="$(find-pkg-share ros_gz_sim_demos)/worlds/multi_robot.sdf"
-    use_composition="False"/>
+    use_composition="True"
+    create_own_container="True"
+    />
   <node
     pkg="ros_gz_sim"
     exec="create"
@@ -28,12 +30,12 @@
   <ros_gz_bridge
     bridge_name="ros_gz_bridge"
     config_file="$(find-pkg-share ros_gz_sim_demos)/config/multi_robot.yaml"
-    use_composition="False">
+    use_composition="True">
     <param name="automated_bridge.enable" value="true" />
     <param name="automated_bridge.include_patterns"
            value="['/robot.*']" />
     <param name="automated_bridge.exclude_patterns"
-           value="['.*camera.*']" />
+           value="['.*tf.*']" />
   </ros_gz_bridge>
   <executable cmd="gz sim -g" output="screen" />
 </launch>

@@ -234,17 +234,17 @@ The `multi_robot.sdf` world defines two robots from the same vehicle model. Ther
   </include>
   ```
 
-  `{name}` will be resolved to the model name, so the second robot will use the `robot2` namespace.
+  `{name}` will be resolved to the model name, so the second robot will use the `robot2_ns` namespace.
 
 ### 2. Spawn a namespaced robot with `ros_gz_sim create` node
 
-The `ros_gz_sim create` executable can spawn robots and pass the namespace with `-ns`.
+The `ros_gz_sim create` executable can spawn robots and pass the namespace with `-entity_namespace`.
 
-If `-ns` is not provided or is set to `''`, the namespace behavior follows the source SDF file. If you do not want to use any namespace, including namespaces already defined in the source SDF file, set `-ns '/'`.
+If `-entity_namespace` is not provided or is set to `''`, the namespace behavior follows the source SDF file. If you do not want to use any namespace, including namespaces already defined in the source SDF file, set `-entity_namespace '/'`.
 
 There are two common ways to use it:
 * Use it from a launch file.
-  The `multi_robot.launch.xml` demo uses `ros_gz_sim create` to spawn `robot3` from the same `vehicle_sdf` file and pass a namespace with `-ns`:
+  The `multi_robot.launch.xml` demo uses `ros_gz_sim create` to spawn `robot3` from the same `vehicle_sdf` file and pass a namespace with `-entity_namespace`:
 
   ```xml
   <node
@@ -321,7 +321,7 @@ There are two common ways to use it:
 
   ``` bash
   export VEHICLE_SDF="$(ros2 pkg prefix --share ros_gz_sim_demos)/models/vehicle/model.sdf"
-  ros2 service call /gzserver/spawn_entity simulation_interfaces/srv/SpawnEntity "{
+  ros2 service call /gz_server/spawn_entity simulation_interfaces/srv/SpawnEntity "{
     name: 'robot7',
     entity_resource: {uri: "$VEHICLE_SDF"},
     entity_namespace: '{name}_ns',
@@ -369,11 +369,11 @@ The `multi_robot.launch.xml` demo enables automated bridging for the namespaced 
   <param name="automated_bridge.include_patterns"
          value="['/robot.*']" />
   <param name="automated_bridge.exclude_patterns"
-         value="['.*camera.*']" />
+         value="['.*tf.*']" />
 </ros_gz_bridge>
 ```
 
-The bridges configured in `multi_robot.yaml` are created first, and automated bridging then creates bridges for the remaining compatible interfaces. The demo uses `include_patterns` and `exclude_patterns` to only consider interfaces whose names start with `/robot` and do not contain `camera` in their names.
+The bridges configured in `multi_robot.yaml` are created first, and automated bridging then creates bridges for the remaining compatible interfaces. The demo uses `include_patterns` and `exclude_patterns` to only consider interfaces whose names start with `/robot` and do not contain `tf` in their names.
 
 ## Bridging joint state and pose publishers
 
