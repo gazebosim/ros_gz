@@ -213,6 +213,8 @@ protected:
 
   /// \brief Map of bridge warnings
   std::map<std::string, BridgeWarningType> bridge_warnings_;
+  /// \brief Whether the bridges from the config file and parameters were added
+  bool bridges_configured_ {false};
 };
 }  // namespace ros_gz_bridge
 
