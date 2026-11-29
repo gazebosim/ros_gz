@@ -18,9 +18,9 @@
   Listen to odometry:
 
     gz topic -e -t /robot1_ns/odometry
-    ros2 topic echo /robot1_ns/odometry
+    ros2 topic echo /robot1_ns/odometry nav_msgs/msg/Odometry
     gz topic -e -t /robot2_ns/odometry
-    ros2 topic echo /robot2_ns/odometry
+    ros2 topic echo /robot2_ns/odometry nav_msgs/msg/Odometry
 
 -->
 <sdf version="1.12">
