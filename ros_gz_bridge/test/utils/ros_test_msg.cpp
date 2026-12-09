@@ -189,6 +189,91 @@ void compareTestMsg(const std::shared_ptr<std_msgs::msg::UInt32> & _msg)
   EXPECT_EQ(expected_msg.data, _msg->data);
 }
 
+// The bridge fills this layout for gz vector messages: one dimension,
+// with size and stride equal to the data length.
+static void fillTestLayout(std_msgs::msg::MultiArrayLayout & _layout, size_t _size)
+{
+  _layout.dim.resize(1);
+  _layout.dim[0].label = "";
+  _layout.dim[0].size = static_cast<uint32_t>(_size);
+  _layout.dim[0].stride = static_cast<uint32_t>(_size);
+  _layout.data_offset = 0;
+}
+
+static void compareTestLayout(const std_msgs::msg::MultiArrayLayout & _layout, size_t _size)
+{
+  ASSERT_EQ(1u, _layout.dim.size());
+  EXPECT_EQ("", _layout.dim[0].label);
+  EXPECT_EQ(_size, _layout.dim[0].size);
+  EXPECT_EQ(_size, _layout.dim[0].stride);
+  EXPECT_EQ(0u, _layout.data_offset);
+}
+
+void createTestMsg(std_msgs::msg::Float32MultiArray & _msg)
+{
+  std_msgs::msg::Float32 msg;
+  createTestMsg(msg);
+  _msg.data = {msg.data};
+  fillTestLayout(_msg.layout, _msg.data.size());
+}
+
+void compareTestMsg(const std::shared_ptr<std_msgs::msg::Float32MultiArray> & _msg)
+{
+  std_msgs::msg::Float32MultiArray expected_msg;
+  createTestMsg(expected_msg);
+
+  ASSERT_EQ(expected_msg.data.size(), _msg->data.size());
+  for (size_t i = 0; i < expected_msg.data.size(); ++i) {
+    EXPECT_FLOAT_EQ(expected_msg.data[i], _msg->data[i]);
+  }
+  compareTestLayout(_msg->layout, expected_msg.data.size());
+}
+
+void createTestMsg(std_msgs::msg::Float64MultiArray & _msg)
+{
+  _msg.data = {1.5, -2.5, 3.5};
+  fillTestLayout(_msg.layout, _msg.data.size());
+}
+
+void compareTestMsg(const std::shared_ptr<std_msgs::msg::Float64MultiArray> & _msg)
+{
+  std_msgs::msg::Float64MultiArray expected_msg;
+  createTestMsg(expected_msg);
+
+  EXPECT_EQ(expected_msg.data, _msg->data);
+  compareTestLayout(_msg->layout, expected_msg.data.size());
+}
+
+void createTestMsg(std_msgs::msg::Int32MultiArray & _msg)
+{
+  _msg.data = {5, -6, 7};
+  fillTestLayout(_msg.layout, _msg.data.size());
+}
+
+void compareTestMsg(const std::shared_ptr<std_msgs::msg::Int32MultiArray> & _msg)
+{
+  std_msgs::msg::Int32MultiArray expected_msg;
+  createTestMsg(expected_msg);
+
+  EXPECT_EQ(expected_msg.data, _msg->data);
+  compareTestLayout(_msg->layout, expected_msg.data.size());
+}
+
+void createTestMsg(std_msgs::msg::Int64MultiArray & _msg)
+{
+  _msg.data = {5, -6, int64_t{1} << 40};
+  fillTestLayout(_msg.layout, _msg.data.size());
+}
+
+void compareTestMsg(const std::shared_ptr<std_msgs::msg::Int64MultiArray> & _msg)
+{
+  std_msgs::msg::Int64MultiArray expected_msg;
+  createTestMsg(expected_msg);
+
+  EXPECT_EQ(expected_msg.data, _msg->data);
+  compareTestLayout(_msg->layout, expected_msg.data.size());
+}
+
 void createTestMsg(std_msgs::msg::Header & _msg)
 {
   // _msg.seq        = 1;
