@@ -266,6 +266,21 @@ if(BUILD_TESTING)
     ${PROJECT_SOURCE_DIR}/include
   )
 
+  ament_add_gtest(test_std_msgs
+    ${PROJECT_SOURCE_DIR}/src/convert/std_msgs_TEST.cpp
+  )
+  target_link_libraries(test_std_msgs
+    ament_cmake_ros_core::ament_ros_defaults
+    ${bridge_lib}
+    ${std_msgs_TARGETS}
+    gtest
+    gtest_main
+  )
+  target_include_directories(test_std_msgs
+    PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+  )
+
   ament_add_gtest(test_gps_msgs
     ${PROJECT_SOURCE_DIR}/src/convert/gps_msgs_TEST.cpp
   )
