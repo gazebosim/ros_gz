@@ -122,19 +122,11 @@ void RosGzBridge::spin()
   if (handles_.empty()) {
     std::string config_file;
     this->get_parameter("config_file", config_file);
-    bool expand_names;
-    this->get_parameter("expand_gz_topic_names", expand_names);
-    const std::string ros_ns = this->get_namespace();
-    const std::string ros_node_name = this->get_name();
 
     // Add bridges from config file
     if (!config_file.empty()) {
       auto entries = readFromYamlFile(config_file);
       for (auto & entry : entries) {
-        if (expand_names) {
-          entry.gz_topic_name = rclcpp::expand_topic_or_service_name(
-            entry.gz_topic_name, ros_node_name, ros_ns, false);
-        }
         if (entry.service_name.empty()) {
           this->add_bridge(entry);
         } else {
@@ -215,10 +207,6 @@ void RosGzBridge::spin()
           {},
           this->get_parameter(prefix + "frame_id").as_string()
         };
-        if (expand_names) {
-          config.gz_topic_name = rclcpp::expand_topic_or_service_name(
-            config.gz_topic_name, ros_node_name, ros_ns, false);
-        }
 
         this->add_bridge(config);
       } else {
@@ -235,8 +223,16 @@ void RosGzBridge::spin()
   }
 }
 
-void RosGzBridge::add_bridge(const BridgeConfig & config)
+void RosGzBridge::add_bridge(const BridgeConfig & input_config)
 {
+  BridgeConfig config = input_config;
+  bool expand_names = false;
+  this->get_parameter("expand_gz_topic_names", expand_names);
+  if (expand_names) {
+    config.gz_topic_name = rclcpp::expand_topic_or_service_name(
+      config.gz_topic_name, this->get_name(), this->get_namespace(), false);
+  }
+
   bool gz_to_ros = false;
   bool ros_to_gz = false;
 
