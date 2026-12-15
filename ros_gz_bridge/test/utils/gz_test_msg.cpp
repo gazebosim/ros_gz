@@ -721,6 +721,9 @@ void createTestMsg(gz::msgs::EntityWrench & _msg)
   _msg.mutable_header()->CopyFrom(header_msg);
   _msg.mutable_entity()->CopyFrom(entity_msg);
   _msg.mutable_wrench()->CopyFrom(wrench_msg);
+  _msg.mutable_wrench()->mutable_force_offset()->set_x(4.0);
+  _msg.mutable_wrench()->mutable_force_offset()->set_y(5.0);
+  _msg.mutable_wrench()->mutable_force_offset()->set_z(6.0);
 }
 
 void compareTestMsg(const std::shared_ptr<gz::msgs::EntityWrench> & _msg)
@@ -730,6 +733,9 @@ void compareTestMsg(const std::shared_ptr<gz::msgs::EntityWrench> & _msg)
   compareTestMsg(std::make_shared<gz::msgs::Header>(_msg->header()));
   compareTestMsg(std::make_shared<gz::msgs::Entity>(_msg->entity()));
   compareTestMsg(std::make_shared<gz::msgs::Wrench>(_msg->wrench()));
+  EXPECT_EQ(expected_msg.wrench().force_offset().x(), _msg->wrench().force_offset().x());
+  EXPECT_EQ(expected_msg.wrench().force_offset().y(), _msg->wrench().force_offset().y());
+  EXPECT_EQ(expected_msg.wrench().force_offset().z(), _msg->wrench().force_offset().z());
 }
 
 void createTestMsg(gz::msgs::Contact & _msg)
