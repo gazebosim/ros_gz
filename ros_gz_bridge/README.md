@@ -68,9 +68,13 @@ The following message types can be bridged for topics:
 | std_msgs/msg/ColorRGBA                         | gz.msgs.Color                       |
 | std_msgs/msg/Empty                             | gz.msgs.Empty                       |
 | std_msgs/msg/Float32                           | gz.msgs.Float                       |
+| std_msgs/msg/Float32MultiArray                 | gz.msgs.Float_V                     |
 | std_msgs/msg/Float64                           | gz.msgs.Double                      |
+| std_msgs/msg/Float64MultiArray                 | gz.msgs.Double_V                    |
 | std_msgs/msg/Header                            | gz.msgs.Header                      |
 | std_msgs/msg/Int32                             | gz.msgs.Int32                       |
+| std_msgs/msg/Int32MultiArray                   | gz.msgs.Int32_V                     |
+| std_msgs/msg/Int64MultiArray                   | gz.msgs.Int64_V                     |
 | std_msgs/msg/String                            | gz.msgs.StringMsg                   |
 | std_msgs/msg/UInt32                            | gz.msgs.UInt32                      |
 | tf2_msgs/msg/TFMessage                         | gz.msgs.Pose_V                      |
@@ -79,6 +83,11 @@ The following message types can be bridged for topics:
 | vision_msgs/msg/Detection2DArray               | gz.msgs.AnnotatedAxisAligned2DBox_V |
 | vision_msgs/msg/Detection3D                    | gz.msgs.AnnotatedOriented3DBox      |
 | vision_msgs/msg/Detection3DArray               | gz.msgs.AnnotatedOriented3DBox_V    |
+
+The Gazebo vector messages used for the `std_msgs` MultiArray types have no layout.
+Going from ROS to Gazebo the `layout` field is dropped and only `data` is sent.
+Going from Gazebo to ROS the `layout` has a single dimension with an empty label,
+`size` and `stride` equal to the number of elements, and `data_offset` 0.
 
 And the following for services:
 

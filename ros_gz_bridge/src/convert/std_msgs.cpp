@@ -19,6 +19,19 @@
 namespace ros_gz_bridge
 {
 
+namespace
+{
+// gz vector messages carry no layout, so describe the data as one dimension.
+void fill_1d_layout(std_msgs::msg::MultiArrayLayout & layout, size_t size)
+{
+  std_msgs::msg::MultiArrayDimension dim;
+  dim.size = static_cast<uint32_t>(size);
+  dim.stride = static_cast<uint32_t>(size);
+  layout.dim.assign(1, dim);
+  layout.data_offset = 0;
+}
+}  // namespace
+
 template<>
 void
 convert_ros_to_gz(
@@ -129,6 +142,94 @@ convert_gz_to_ros(
   std_msgs::msg::Float64 & ros_msg)
 {
   ros_msg.data = gz_msg.data();
+}
+
+template<>
+void
+convert_ros_to_gz(
+  const std_msgs::msg::Float32MultiArray & ros_msg,
+  gz::msgs::Float_V & gz_msg)
+{
+  gz_msg.clear_data();
+  for (const auto & value : ros_msg.data) {
+    gz_msg.add_data(value);
+  }
+}
+
+template<>
+void
+convert_gz_to_ros(
+  const gz::msgs::Float_V & gz_msg,
+  std_msgs::msg::Float32MultiArray & ros_msg)
+{
+  ros_msg.data.assign(gz_msg.data().begin(), gz_msg.data().end());
+  fill_1d_layout(ros_msg.layout, ros_msg.data.size());
+}
+
+template<>
+void
+convert_ros_to_gz(
+  const std_msgs::msg::Float64MultiArray & ros_msg,
+  gz::msgs::Double_V & gz_msg)
+{
+  gz_msg.clear_data();
+  for (const auto & value : ros_msg.data) {
+    gz_msg.add_data(value);
+  }
+}
+
+template<>
+void
+convert_gz_to_ros(
+  const gz::msgs::Double_V & gz_msg,
+  std_msgs::msg::Float64MultiArray & ros_msg)
+{
+  ros_msg.data.assign(gz_msg.data().begin(), gz_msg.data().end());
+  fill_1d_layout(ros_msg.layout, ros_msg.data.size());
+}
+
+template<>
+void
+convert_ros_to_gz(
+  const std_msgs::msg::Int32MultiArray & ros_msg,
+  gz::msgs::Int32_V & gz_msg)
+{
+  gz_msg.clear_data();
+  for (const auto & value : ros_msg.data) {
+    gz_msg.add_data(value);
+  }
+}
+
+template<>
+void
+convert_gz_to_ros(
+  const gz::msgs::Int32_V & gz_msg,
+  std_msgs::msg::Int32MultiArray & ros_msg)
+{
+  ros_msg.data.assign(gz_msg.data().begin(), gz_msg.data().end());
+  fill_1d_layout(ros_msg.layout, ros_msg.data.size());
+}
+
+template<>
+void
+convert_ros_to_gz(
+  const std_msgs::msg::Int64MultiArray & ros_msg,
+  gz::msgs::Int64_V & gz_msg)
+{
+  gz_msg.clear_data();
+  for (const auto & value : ros_msg.data) {
+    gz_msg.add_data(value);
+  }
+}
+
+template<>
+void
+convert_gz_to_ros(
+  const gz::msgs::Int64_V & gz_msg,
+  std_msgs::msg::Int64MultiArray & ros_msg)
+{
+  ros_msg.data.assign(gz_msg.data().begin(), gz_msg.data().end());
+  fill_1d_layout(ros_msg.layout, ros_msg.data.size());
 }
 
 template<>

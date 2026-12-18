@@ -20,9 +20,13 @@
 #include <gz/msgs/color.pb.h>
 #include <gz/msgs/empty.pb.h>
 #include <gz/msgs/float.pb.h>
+#include <gz/msgs/float_v.pb.h>
 #include <gz/msgs/double.pb.h>
+#include <gz/msgs/double_v.pb.h>
 #include <gz/msgs/header.pb.h>
 #include <gz/msgs/int32.pb.h>
+#include <gz/msgs/int32_v.pb.h>
+#include <gz/msgs/int64_v.pb.h>
 #include <gz/msgs/uint32.pb.h>
 #include <gz/msgs/stringmsg.pb.h>
 
@@ -31,9 +35,13 @@
 #include <std_msgs/msg/color_rgba.hpp>
 #include <std_msgs/msg/empty.hpp>
 #include <std_msgs/msg/float32.hpp>
+#include <std_msgs/msg/float32_multi_array.hpp>
 #include <std_msgs/msg/float64.hpp>
+#include <std_msgs/msg/float64_multi_array.hpp>
 #include <std_msgs/msg/header.hpp>
 #include <std_msgs/msg/int32.hpp>
+#include <std_msgs/msg/int32_multi_array.hpp>
+#include <std_msgs/msg/int64_multi_array.hpp>
 #include <std_msgs/msg/u_int32.hpp>
 #include <std_msgs/msg/string.hpp>
 
@@ -113,6 +121,57 @@ ROS_GZ_BRIDGE_VISIBLE void
 convert_gz_to_ros(
   const gz::msgs::Double & gz_msg,
   std_msgs::msg::Float64 & ros_msg);
+
+// The gz vector messages below have no layout. Going from ROS to gz the
+// layout is dropped. Going from gz to ROS the layout is set to a single
+// dimension with size and stride equal to the data length and data_offset 0.
+template<>
+ROS_GZ_BRIDGE_VISIBLE void
+convert_ros_to_gz(
+  const std_msgs::msg::Float32MultiArray & ros_msg,
+  gz::msgs::Float_V & gz_msg);
+
+template<>
+ROS_GZ_BRIDGE_VISIBLE void
+convert_gz_to_ros(
+  const gz::msgs::Float_V & gz_msg,
+  std_msgs::msg::Float32MultiArray & ros_msg);
+
+template<>
+ROS_GZ_BRIDGE_VISIBLE void
+convert_ros_to_gz(
+  const std_msgs::msg::Float64MultiArray & ros_msg,
+  gz::msgs::Double_V & gz_msg);
+
+template<>
+ROS_GZ_BRIDGE_VISIBLE void
+convert_gz_to_ros(
+  const gz::msgs::Double_V & gz_msg,
+  std_msgs::msg::Float64MultiArray & ros_msg);
+
+template<>
+ROS_GZ_BRIDGE_VISIBLE void
+convert_ros_to_gz(
+  const std_msgs::msg::Int32MultiArray & ros_msg,
+  gz::msgs::Int32_V & gz_msg);
+
+template<>
+ROS_GZ_BRIDGE_VISIBLE void
+convert_gz_to_ros(
+  const gz::msgs::Int32_V & gz_msg,
+  std_msgs::msg::Int32MultiArray & ros_msg);
+
+template<>
+ROS_GZ_BRIDGE_VISIBLE void
+convert_ros_to_gz(
+  const std_msgs::msg::Int64MultiArray & ros_msg,
+  gz::msgs::Int64_V & gz_msg);
+
+template<>
+ROS_GZ_BRIDGE_VISIBLE void
+convert_gz_to_ros(
+  const gz::msgs::Int64_V & gz_msg,
+  std_msgs::msg::Int64MultiArray & ros_msg);
 
 template<>
 ROS_GZ_BRIDGE_VISIBLE void
