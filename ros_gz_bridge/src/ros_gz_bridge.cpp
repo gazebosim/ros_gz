@@ -138,6 +138,10 @@ void RosGzBridge::spin()
     bridges_configured_ = true;
     std::string config_file;
     this->get_parameter("config_file", config_file);
+    bool expand_names;
+    this->get_parameter("expand_gz_topic_names", expand_names);
+    const std::string ros_ns = this->get_namespace();
+    const std::string ros_node_name = this->get_name();
 
     bool lazy;
     this->get_parameter("lazy", lazy);
@@ -146,14 +150,11 @@ void RosGzBridge::spin()
     if (!config_file.empty()) {
       auto entries = readFromYamlFile(config_file);
       for (auto & entry : entries) {
-<<<<<<< HEAD
         if (expand_names) {
           entry.gz_topic_name = rclcpp::expand_topic_or_service_name(
             entry.gz_topic_name, ros_node_name, ros_ns, false);
         }
         entry.is_lazy = entry.is_lazy.value_or(lazy);
-=======
->>>>>>> faf54ce (Expand Gazebo topic names inside RosGzBridge::add_bridge)
         if (entry.service_name.empty()) {
           this->add_bridge(entry);
         } else {
@@ -234,6 +235,10 @@ void RosGzBridge::spin()
           {},
           this->get_parameter(prefix + "frame_id").as_string()
         };
+        if (expand_names) {
+          config.gz_topic_name = rclcpp::expand_topic_or_service_name(
+            config.gz_topic_name, ros_node_name, ros_ns, false);
+        }
 
         this->add_bridge(config);
       } else {
@@ -252,7 +257,6 @@ void RosGzBridge::spin()
 
 void RosGzBridge::add_bridge(const BridgeConfig & input_config)
 {
-<<<<<<< HEAD
   // Resolve the laziness: if the caller left is_lazy as nullopt, inherit the
   // node-level "lazy" parameter so that the effective value is always explicit.
   BridgeConfig config = input_config;
@@ -261,16 +265,6 @@ void RosGzBridge::add_bridge(const BridgeConfig & input_config)
     this->get_parameter("lazy", node_lazy);
     config.is_lazy = node_lazy;
   }
-=======
-  BridgeConfig config = input_config;
-  bool expand_names = false;
-  this->get_parameter("expand_gz_topic_names", expand_names);
-  if (expand_names) {
-    config.gz_topic_name = rclcpp::expand_topic_or_service_name(
-      config.gz_topic_name, this->get_name(), this->get_namespace(), false);
-  }
-
->>>>>>> faf54ce (Expand Gazebo topic names inside RosGzBridge::add_bridge)
   bool gz_to_ros = false;
   bool ros_to_gz = false;
 
