@@ -51,6 +51,9 @@ GzServer::GzServer(const rclcpp::NodeOptions & options)
   auto world_sdf_string = this->declare_parameter("world_sdf_string", "");
   auto initial_sim_time = this->declare_parameter("initial_sim_time", 0.0);
   const auto verbosity_level = this->declare_parameter("verbosity_level", 4);
+  // The ROS simulation interfaces keep a copy of the world's state, through Gazebo's world state
+  // topic: while something subscribes to it, Gazebo serializes the state of the world as it runs.
+  this->declare_parameter("simulation_interfaces", true);
 
   gz::common::Console::SetVerbosity(verbosity_level);
   gz::sim::ServerConfig server_config;
@@ -93,11 +96,11 @@ void GzServer::OnStart()
     return;
   }
 
-  // TODO(azeey) Allow disabling simulation interfaces
-
-  this->dataPtr->sim_interfaces =
-    std::make_unique<gz_simulation_interfaces::GzSimulationInterfaces>(
+  if (this->get_parameter("simulation_interfaces").as_bool()) {
+    this->dataPtr->sim_interfaces =
+      std::make_unique<gz_simulation_interfaces::GzSimulationInterfaces>(
       this->create_sub_node(this->get_name()));
+  }
   this->dataPtr->server->Run(true /*blocking*/, 0, false /*paused*/);
   this->dataPtr->server.reset();
   // Call shutdown before resetting sim_interfaces so that threads in sim_interfaces can gracefully
