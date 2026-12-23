@@ -229,8 +229,15 @@ void RosGzBridge::add_bridge(const BridgeConfig & input_config)
   bool expand_names = false;
   this->get_parameter("expand_gz_topic_names", expand_names);
   if (expand_names) {
-    config.gz_topic_name = rclcpp::expand_topic_or_service_name(
-      config.gz_topic_name, this->get_name(), this->get_namespace(), false);
+    try {
+      config.gz_topic_name = rclcpp::expand_topic_or_service_name(
+        config.gz_topic_name, this->get_name(), this->get_namespace(), false);
+    } catch (const rclcpp::exceptions::InvalidTopicNameError & e) {
+      RCLCPP_WARN(
+        this->get_logger(),
+        "Failed to expand gz topic name [%s]: %s",
+        config.gz_topic_name.c_str(), e.what());
+    }
   }
 
   bool gz_to_ros = false;
