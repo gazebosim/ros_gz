@@ -235,6 +235,7 @@ convert_ros_to_gz(
   convert_ros_to_gz(ros_msg.header, (*gz_msg.mutable_header()));
   convert_ros_to_gz(ros_msg.entity, (*gz_msg.mutable_entity()));
   convert_ros_to_gz(ros_msg.wrench, (*gz_msg.mutable_wrench()));
+  convert_ros_to_gz(ros_msg.force_offset, (*gz_msg.mutable_wrench()->mutable_force_offset()));
 }
 
 template<>
@@ -246,6 +247,7 @@ convert_gz_to_ros(
   convert_gz_to_ros(gz_msg.header(), ros_msg.header);
   convert_gz_to_ros(gz_msg.entity(), ros_msg.entity);
   convert_gz_to_ros(gz_msg.wrench(), ros_msg.wrench);
+  convert_gz_to_ros(gz_msg.wrench().force_offset(), ros_msg.force_offset);
 }
 
 template<>
