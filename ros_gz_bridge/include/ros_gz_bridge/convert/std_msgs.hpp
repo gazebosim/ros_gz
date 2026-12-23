@@ -123,8 +123,9 @@ convert_gz_to_ros(
   std_msgs::msg::Float64 & ros_msg);
 
 // The gz vector messages below have no layout. Going from ROS to gz the
-// layout is dropped. Going from gz to ROS the layout is set to a single
-// dimension with size and stride equal to the data length and data_offset 0.
+// layout is dropped and the data before data_offset is skipped. Going from gz
+// to ROS the layout is set to a single dimension with size and stride equal to
+// the data length and data_offset 0.
 template<>
 ROS_GZ_BRIDGE_VISIBLE void
 convert_ros_to_gz(

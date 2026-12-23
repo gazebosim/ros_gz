@@ -97,6 +97,28 @@ TYPED_TEST(MultiArrayTest, RosToGz)
   }
 }
 
+TYPED_TEST(MultiArrayTest, RosToGzDataOffset)
+{
+  using Value = typename TypeParam::Value;
+  const auto values = testValues<Value>();
+
+  typename TypeParam::Ros ros_msg;
+  ros_msg.data = values;
+  ros_msg.layout.data_offset = 1;
+
+  typename TypeParam::Gz gz_msg;
+  ros_gz_bridge::convert_ros_to_gz(ros_msg, gz_msg);
+
+  ASSERT_EQ(2, gz_msg.data_size());
+  EXPECT_EQ(values[1], gz_msg.data(0));
+  EXPECT_EQ(values[2], gz_msg.data(1));
+
+  // An offset past the end leaves nothing to send.
+  ros_msg.layout.data_offset = 4;
+  ros_gz_bridge::convert_ros_to_gz(ros_msg, gz_msg);
+  EXPECT_EQ(0, gz_msg.data_size());
+}
+
 TYPED_TEST(MultiArrayTest, GzToRos)
 {
   using Value = typename TypeParam::Value;

@@ -85,7 +85,8 @@ The following message types can be bridged for topics:
 | vision_msgs/msg/Detection3DArray               | gz.msgs.AnnotatedOriented3DBox_V    |
 
 The Gazebo vector messages used for the `std_msgs` MultiArray types have no layout.
-Going from ROS to Gazebo the `layout` field is dropped and only `data` is sent.
+Going from ROS to Gazebo the `layout` field is dropped and only `data` is sent,
+starting at `data_offset`. Padding from strides larger than the sizes is not removed.
 Going from Gazebo to ROS the `layout` has a single dimension with an empty label,
 `size` and `stride` equal to the number of elements, and `data_offset` 0.
 
