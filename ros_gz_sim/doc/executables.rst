@@ -13,6 +13,10 @@ node.  Accepts ROS parameters:
 - ``world_sdf_file`` — path to an SDF world.
 - ``world_sdf_string`` — inline SDF.
 - ``initial_sim_time`` — seconds the simulated clock starts at.
+- ``verbosity_level`` — Gazebo verbosity, 0 (fatal) to 4 (debug).
+- ``simulation_interfaces`` — offer the ROS simulation interfaces (default
+  ``true``). They make Gazebo serialize the state of the world while it runs;
+  ``false`` leaves them out.
 
 .. code-block:: bash
 
