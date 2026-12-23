@@ -51,7 +51,12 @@
   <test_depend>launch_ros</test_depend>
   <test_depend>launch_testing</test_depend>
   <test_depend>launch_testing_ament_cmake</test_depend>
+<<<<<<< HEAD
   <test_depend>ros_gz_bridge</test_depend>
+=======
+  <test_depend>rclpy</test_depend>
+  <test_depend>rosgraph_msgs</test_depend>
+>>>>>>> 0d91185 (gzserver: a parameter to leave out the simulation interfaces (#1050))
 
   <export>
     <build_type>ament_cmake</build_type>

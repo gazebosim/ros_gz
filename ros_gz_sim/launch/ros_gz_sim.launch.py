@@ -86,6 +86,12 @@ def generate_launch_description():
         description='The verbosity level of the Gazebo server (0=FATAL, 4=DEBUG)'
     )
 
+    declare_simulation_interfaces_cmd = DeclareLaunchArgument(
+        'simulation_interfaces', default_value='True',
+        description='Offer the ROS simulation interfaces. They make Gazebo serialize the '
+                    'state of the world while it runs.'
+    )
+
     gz_server_action = GzServer(
         world_sdf_file=LaunchConfiguration('world_sdf_file'),
         world_sdf_string=LaunchConfiguration('world_sdf_string'),
@@ -94,6 +100,7 @@ def generate_launch_description():
         use_composition=LaunchConfiguration('use_composition'),
         initial_sim_time=LaunchConfiguration('initial_sim_time'),
         verbosity_level=LaunchConfiguration('verbosity_level'),
+        simulation_interfaces=LaunchConfiguration('simulation_interfaces'),
     )
 
     ros_gz_bridge_action = RosGzBridge(
@@ -125,6 +132,7 @@ def generate_launch_description():
     ld.add_action(declare_world_sdf_string_cmd)
     ld.add_action(declare_initial_sim_time_cmd)
     ld.add_action(declare_verbosity_level_cmd)
+    ld.add_action(declare_simulation_interfaces_cmd)
     # Add the actions to launch all of the bridge + gz_server nodes
     ld.add_action(gz_server_action)
     ld.add_action(ros_gz_bridge_action)

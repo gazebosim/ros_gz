@@ -62,6 +62,9 @@ void GzServer::OnStart()
   auto world_sdf_string = this->declare_parameter("world_sdf_string", "");
   auto initial_sim_time = this->declare_parameter("initial_sim_time", 0.0);
   const auto verbosity_level = this->declare_parameter("verbosity_level", 4);
+  // The ROS simulation interfaces keep a copy of the world's state, through Gazebo's world state
+  // topic: while something subscribes to it, Gazebo serializes the state of the world as it runs.
+  this->declare_parameter("simulation_interfaces", true);
 
   gz::common::Console::SetVerbosity(verbosity_level);
   gz::sim::ServerConfig server_config;
@@ -80,6 +83,7 @@ void GzServer::OnStart()
   auto server = std::make_unique<gz::sim::Server>(server_config);
   // TODO(azeey) Think about whether it makes sense to RunOnce paused here or wait for some
   // critical services from Gazebo to become available before starting the ROS services
+<<<<<<< HEAD
   server->RunOnce(true);
   // TODO(azeey) Allow disabling simulation interfaces
 
@@ -88,6 +92,34 @@ void GzServer::OnStart()
       this->create_sub_node(this->get_name()));
   server->Run(true /*blocking*/, 0, false /*paused*/);
   server.reset();
+=======
+  this->dataPtr->server->RunOnce(true);
+
+  this->dataPtr->thread = std::thread(&GzServer::OnStart, this);
+}
+
+GzServer::~GzServer()
+{
+  // Make sure to join the thread on shutdown.
+  if (this->dataPtr->thread.joinable()) {
+    this->dataPtr->thread.join();
+  }
+}
+
+void GzServer::OnStart()
+{
+  if (!this->dataPtr->server) {
+    return;
+  }
+
+  if (this->get_parameter("simulation_interfaces").as_bool()) {
+    this->dataPtr->sim_interfaces =
+      std::make_unique<gz_simulation_interfaces::GzSimulationInterfaces>(
+      this->create_sub_node(this->get_name()));
+  }
+  this->dataPtr->server->Run(true /*blocking*/, 0, false /*paused*/);
+  this->dataPtr->server.reset();
+>>>>>>> 0d91185 (gzserver: a parameter to leave out the simulation interfaces (#1050))
   // Call shutdown before resetting sim_interfaces so that threads in sim_interfaces can gracefully
   // exit before being destructed.
   rclcpp::shutdown();

@@ -336,6 +336,14 @@ if(BUILD_TESTING)
   add_launch_test(test/test_create_node.launch.py TIMEOUT 200)
   add_launch_test(test/test_remove_node.launch.py TIMEOUT 200)
   add_launch_test(test/test_gz_simulation_interfaces.launch.py TIMEOUT 300)
+<<<<<<< HEAD
+=======
+  add_launch_test(test/test_gz_simulation_interfaces_disabled.launch.py TIMEOUT 200)
+
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_gazebo_ros_paths test/test_gazebo_ros_paths.py)
+  ament_add_pytest_test(test_xml_launch_files test/test_xml_launch_files.py)
+>>>>>>> 0d91185 (gzserver: a parameter to leave out the simulation interfaces (#1050))
 endif()
 
 ament_package()

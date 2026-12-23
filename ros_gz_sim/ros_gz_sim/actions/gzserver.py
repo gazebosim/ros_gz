@@ -97,6 +97,7 @@ class GzServer(Action):
         use_composition: Union[bool, SomeSubstitutionsType] = False,
         initial_sim_time: Union[float, SomeSubstitutionsType] = 0.0,
         verbosity_level: Union[int, SomeSubstitutionsType] = 4,
+        simulation_interfaces: Union[bool, SomeSubstitutionsType] = True,
         **kwargs
     ) -> None:
         """
@@ -112,6 +113,9 @@ class GzServer(Action):
         :param: use_composition Use composed bringup if True.
         :param: initial_sim_time: The initial simulation time.
         :param: verbosity_level: The verbosity level of the Gazebo server (0=FATAL, 4=DEBUG).
+        :param: simulation_interfaces: Offer the ROS simulation interfaces
+            (simulation_interfaces). Their copy of the world state subscribes to Gazebo's
+            world state topic, which makes Gazebo serialize the state of the world while it runs.
         """
         super().__init__(**kwargs)
         self.__world_sdf_file = world_sdf_file
@@ -150,6 +154,14 @@ class GzServer(Action):
         else:
             self.__verbosity_level = normalize_typed_substitution(verbosity_level, int)
 
+        if isinstance(simulation_interfaces, str):
+            self.__simulation_interfaces = normalize_typed_substitution(
+                TextSubstitution(text=simulation_interfaces), bool
+            )
+        else:
+            self.__simulation_interfaces = normalize_typed_substitution(
+                simulation_interfaces, bool)
+
     @classmethod
     def parse(cls, entity: Entity, parser: Parser):
         """Parse gz_server."""
@@ -183,6 +195,10 @@ class GzServer(Action):
             'verbosity_level', data_type=str,
             optional=True)
 
+        simulation_interfaces = entity.get_attr(
+            'simulation_interfaces', data_type=str,
+            optional=True)
+
         if isinstance(world_sdf_file, str):
             world_sdf_file = parser.parse_substitution(world_sdf_file)
             kwargs['world_sdf_file'] = world_sdf_file
@@ -211,6 +227,10 @@ class GzServer(Action):
         if isinstance(verbosity_level, str):
             verbosity_level = parser.parse_substitution(verbosity_level)
             kwargs['verbosity_level'] = verbosity_level
+
+        if isinstance(simulation_interfaces, str):
+            simulation_interfaces = parser.parse_substitution(simulation_interfaces)
+            kwargs['simulation_interfaces'] = simulation_interfaces
 
         return cls, kwargs
 
@@ -248,7 +268,8 @@ class GzServer(Action):
                 parameters=[{'world_sdf_file': self.__world_sdf_file,
                              'world_sdf_string': self.__world_sdf_string,
                              'initial_sim_time': self.__initial_sim_time,
-                             'verbosity_level': self.__verbosity_level}],
+                             'verbosity_level': self.__verbosity_level,
+                             'simulation_interfaces': self.__simulation_interfaces}],
                 ))
 
         # Composable node with container configuration
@@ -266,7 +287,9 @@ class GzServer(Action):
                         parameters=[{'world_sdf_file': self.__world_sdf_file,
                                      'world_sdf_string': self.__world_sdf_string,
                                      'initial_sim_time': self.__initial_sim_time,
-                                     'verbosity_level': self.__verbosity_level}],
+                                     'verbosity_level': self.__verbosity_level,
+                                     'simulation_interfaces':
+                                         self.__simulation_interfaces}],
                         extra_arguments=[{'use_intra_process_comms': True}],
                         ),
                     ],
@@ -285,7 +308,9 @@ class GzServer(Action):
                         parameters=[{'world_sdf_file': self.__world_sdf_file,
                                      'world_sdf_string': self.__world_sdf_string,
                                      'initial_sim_time': self.__initial_sim_time,
-                                     'verbosity_level': self.__verbosity_level}],
+                                     'verbosity_level': self.__verbosity_level,
+                                     'simulation_interfaces':
+                                         self.__simulation_interfaces}],
                         extra_arguments=[{'use_intra_process_comms': True}],
                         ),
                     ],
