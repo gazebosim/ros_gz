@@ -62,6 +62,9 @@ void GzServer::OnStart()
   auto world_sdf_string = this->declare_parameter("world_sdf_string", "");
   auto initial_sim_time = this->declare_parameter("initial_sim_time", 0.0);
   const auto verbosity_level = this->declare_parameter("verbosity_level", 4);
+  // The ROS simulation interfaces keep a copy of the world's state, through Gazebo's world state
+  // topic: while something subscribes to it, Gazebo serializes the state of the world as it runs.
+  this->declare_parameter("simulation_interfaces", true);
 
   gz::common::Console::SetVerbosity(verbosity_level);
   gz::sim::ServerConfig server_config;
@@ -81,11 +84,12 @@ void GzServer::OnStart()
   // TODO(azeey) Think about whether it makes sense to RunOnce paused here or wait for some
   // critical services from Gazebo to become available before starting the ROS services
   server->RunOnce(true);
-  // TODO(azeey) Allow disabling simulation interfaces
 
-  this->dataPtr->sim_interfaces =
-    std::make_unique<gz_simulation_interfaces::GzSimulationInterfaces>(
-      this->create_sub_node(this->get_name()));
+  if (this->get_parameter("simulation_interfaces").as_bool()) {
+    this->dataPtr->sim_interfaces =
+      std::make_unique<gz_simulation_interfaces::GzSimulationInterfaces>(
+        this->create_sub_node(this->get_name()));
+  }
   server->Run(true /*blocking*/, 0, false /*paused*/);
   server.reset();
   // Call shutdown before resetting sim_interfaces so that threads in sim_interfaces can gracefully
