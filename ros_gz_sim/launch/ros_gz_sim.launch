@@ -11,6 +11,7 @@
   <arg name="world_sdf_string" default="" description="SDF world string" />
   <arg name="initial_sim_time" default="0.0" description="The initial simulation time" />
   <arg name="verbosity_level" default="4" description="The verbosity level of the Gazebo server (0=FATAL, 4=DEBUG)" />
+  <arg name="simulation_interfaces" default="True" description="Offer the ROS simulation interfaces. They make Gazebo serialize the state of the world while it runs." />
 
   <gz_server
     world_sdf_file="$(var world_sdf_file)"
@@ -19,7 +20,8 @@
     create_own_container="$(var create_own_container)"
     use_composition="$(var use_composition)"
     initial_sim_time="$(var initial_sim_time)"
-    verbosity_level="$(var verbosity_level)">
+    verbosity_level="$(var verbosity_level)"
+    simulation_interfaces="$(var simulation_interfaces)">
   </gz_server>
   <ros_gz_bridge
     bridge_name="$(var bridge_name)"
