@@ -21,13 +21,15 @@ from launch_ros.actions import Node
 import launch_testing
 
 
-# A launch file that builds `-world=$(var world)` with an empty world passes
-# `-world=` on its own: it must leave the world unset and keep the next flag.
-def generate_test_description():
+# A launch file that passes an empty world, either as `-world=$(var world)`
+# or as `-world $(var world)` (`['-world', world]` in Python), must leave the
+# world unset and keep the next flag.
+@launch_testing.parametrize('world_args', [['-world='], ['-world', '']])
+def generate_test_description(world_args):
     expected_file_name = 'nonexistent/empty/world_flag'
     create = Node(package='ros_gz_sim', executable='create',
                   parameters=[{'world': 'default'}],
-                  arguments=['-world=', '-file', expected_file_name],
+                  arguments=world_args + ['-file', expected_file_name],
                   output='screen')
     test_create = Node(package='ros_gz_sim', executable='test_create', output='screen')
     return LaunchDescription([
