@@ -85,7 +85,11 @@ std::vector<std::string> normalize_gflags_arguments(const std::vector<std::strin
     const bool has_value = eq != std::string::npos;
 
     if (kValueFlags.count(key) > 0) {
-      if (has_value) {
+      if (has_value && eq + 1 == body.size()) {
+        // `-world=` with nothing after it: gflags took it as unset; CLI11
+        // would take the next argument as its value
+        continue;
+      } else if (has_value) {
         normalized.push_back("--" + body);
       } else if (i + 1 < args.size()) {
         normalized.push_back("--" + key + "=" + args[++i]);
