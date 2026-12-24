@@ -29,6 +29,7 @@
 #include <gz/msgs/contacts.pb.h>
 #include <gz/msgs/dvl_velocity_tracking.pb.h>
 #include <gz/msgs/double.pb.h>
+#include <gz/msgs/double_v.pb.h>
 #include <gz/msgs/empty.pb.h>
 #include <gz/msgs/entity.pb.h>
 #include <gz/msgs/entity_factory.pb.h>
@@ -41,6 +42,8 @@
 #include <gz/msgs/image.pb.h>
 #include <gz/msgs/imu.pb.h>
 #include <gz/msgs/int32.pb.h>
+#include <gz/msgs/int32_v.pb.h>
+#include <gz/msgs/int64_v.pb.h>
 #include <gz/msgs/joint_trajectory.pb.h>
 #include <gz/msgs/joint_wrench.pb.h>
 #include <gz/msgs/joy.pb.h>
@@ -170,6 +173,30 @@ void createTestMsg(gz::msgs::Float_V & _msg);
 /// \brief Compare a message with the populated for testing.
 /// \param[in] _msg The message to compare.
 void compareTestMsg(const std::shared_ptr<gz::msgs::Float_V> & _msg);
+
+/// \brief Create a message used for testing.
+/// \param[out] _msg The message populated.
+void createTestMsg(gz::msgs::Double_V & _msg);
+
+/// \brief Compare a message with the populated for testing.
+/// \param[in] _msg The message to compare.
+void compareTestMsg(const std::shared_ptr<gz::msgs::Double_V> & _msg);
+
+/// \brief Create a message used for testing.
+/// \param[out] _msg The message populated.
+void createTestMsg(gz::msgs::Int32_V & _msg);
+
+/// \brief Compare a message with the populated for testing.
+/// \param[in] _msg The message to compare.
+void compareTestMsg(const std::shared_ptr<gz::msgs::Int32_V> & _msg);
+
+/// \brief Create a message used for testing.
+/// \param[out] _msg The message populated.
+void createTestMsg(gz::msgs::Int64_V & _msg);
+
+/// \brief Compare a message with the populated for testing.
+/// \param[in] _msg The message to compare.
+void compareTestMsg(const std::shared_ptr<gz::msgs::Int64_V> & _msg);
 
 /// \brief Create a message used for testing.
 /// \param[out] _msg The message populated.

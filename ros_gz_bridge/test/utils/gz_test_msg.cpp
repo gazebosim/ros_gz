@@ -267,6 +267,60 @@ void compareTestMsg(const std::shared_ptr<gz::msgs::Float_V> & _msg)
   EXPECT_FLOAT_EQ(expected_msg.data()[0], _msg->data()[0]);
 }
 
+void createTestMsg(gz::msgs::Double_V & _msg)
+{
+  _msg.add_data(1.5);
+  _msg.add_data(-2.5);
+  _msg.add_data(3.5);
+}
+
+void compareTestMsg(const std::shared_ptr<gz::msgs::Double_V> & _msg)
+{
+  gz::msgs::Double_V expected_msg;
+  createTestMsg(expected_msg);
+
+  ASSERT_EQ(expected_msg.data_size(), _msg->data_size());
+  for (int i = 0; i < expected_msg.data_size(); ++i) {
+    EXPECT_EQ(expected_msg.data(i), _msg->data(i));
+  }
+}
+
+void createTestMsg(gz::msgs::Int32_V & _msg)
+{
+  _msg.add_data(5);
+  _msg.add_data(-6);
+  _msg.add_data(7);
+}
+
+void compareTestMsg(const std::shared_ptr<gz::msgs::Int32_V> & _msg)
+{
+  gz::msgs::Int32_V expected_msg;
+  createTestMsg(expected_msg);
+
+  ASSERT_EQ(expected_msg.data_size(), _msg->data_size());
+  for (int i = 0; i < expected_msg.data_size(); ++i) {
+    EXPECT_EQ(expected_msg.data(i), _msg->data(i));
+  }
+}
+
+void createTestMsg(gz::msgs::Int64_V & _msg)
+{
+  _msg.add_data(5);
+  _msg.add_data(-6);
+  _msg.add_data(int64_t{1} << 40);
+}
+
+void compareTestMsg(const std::shared_ptr<gz::msgs::Int64_V> & _msg)
+{
+  gz::msgs::Int64_V expected_msg;
+  createTestMsg(expected_msg);
+
+  ASSERT_EQ(expected_msg.data_size(), _msg->data_size());
+  for (int i = 0; i < expected_msg.data_size(); ++i) {
+    EXPECT_EQ(expected_msg.data(i), _msg->data(i));
+  }
+}
+
 void createTestMsg(gz::msgs::Double & _msg)
 {
   _msg.set_data(1.5);
