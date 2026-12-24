@@ -85,12 +85,15 @@ std::vector<std::string> normalize_gflags_arguments(const std::vector<std::strin
     const bool has_value = eq != std::string::npos;
 
     if (kValueFlags.count(key) > 0) {
-      if (has_value) {
-        normalized.push_back("--" + body);
-      } else if (i + 1 < args.size()) {
-        normalized.push_back("--" + key + "=" + args[++i]);
-      } else {
+      if (!has_value && i + 1 >= args.size()) {
         normalized.push_back("--" + key);
+        continue;
+      }
+      const std::string value = has_value ? body.substr(eq + 1) : args[++i];
+      // An empty value (`-world=` or `-world ''`) leaves the flag unset, as
+      // gflags did; `--world=` would make CLI11 take the next argument instead
+      if (!value.empty()) {
+        normalized.push_back("--" + key + "=" + value);
       }
     } else if (key == "allow_renaming" || key == "noallow_renaming") {
       normalized.push_back("--" + body);
