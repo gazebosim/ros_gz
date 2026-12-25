@@ -67,8 +67,8 @@ get_service_factory(
     ros_type_name, gz_req_type_name, gz_rep_type_name);
   if (impl) {return impl;}
 
-  std::ostringstream oss{"No template specialization for the specified service type {"};
-  oss << ros_type_name << "}, gz request type {" << gz_req_type_name
+  std::ostringstream oss;
+  oss << "No template specialization for the specified service type {" << ros_type_name
       << "}, gz request type {" << gz_req_type_name << "}, gz reply type name {"
       << gz_rep_type_name << "}";
   throw std::runtime_error(oss.str());
