@@ -34,7 +34,12 @@ BridgeHandleGzToRos::BridgeHandleGzToRos(
     gz_to_ros_parameters_.override_frame_id);
 }
 
-BridgeHandleGzToRos::~BridgeHandleGzToRos() = default;
+BridgeHandleGzToRos::~BridgeHandleGzToRos()
+{
+  // Same as stopping: wait for a Gazebo callback that is still running, and drop
+  // the subscription, before the publisher member is released.
+  this->StopSubscriber();
+}
 
 size_t BridgeHandleGzToRos::NumSubscriptions() const
 {
@@ -85,12 +90,14 @@ void BridgeHandleGzToRos::StartSubscriber()
     this->gz_to_ros_parameters_.override_frame_id = this->config_.frame_id;
   }
   // Start Gazebo subscriber
+  this->callback_guard_ = std::make_shared<GzCallbackGuard>();
   this->gz_subscriber_ = this->factory_->create_gz_subscriber(
     this->gz_node_,
     this->config_.gz_topic_name,
     this->config_.subscriber_queue_size.value_or(kDefaultSubscriberQueue),
     this->ros_publisher_,
-    this->gz_to_ros_parameters_);
+    this->gz_to_ros_parameters_,
+    this->callback_guard_);
 
   if (this->gz_subscriber_.Valid()) {
     this->gz_subscriber_error_logged_ = false;
@@ -105,6 +112,13 @@ void BridgeHandleGzToRos::StartSubscriber()
 
 void BridgeHandleGzToRos::StopSubscriber()
 {
+  // Gazebo Transport does not wait for a callback that is already running when
+  // it unsubscribes. Close the guard first (it blocks until that callback
+  // returns) and do not hold it while calling into Gazebo Transport.
+  if (this->callback_guard_) {
+    this->callback_guard_->Close();
+  }
+
   // Stop Gazebo subscriber. Only this bridge's handler is removed, so other
   // bridges on the same Gazebo topic keep receiving messages.
   // The explicit Unsubscribe() is required: assigning a new Subscriber does not

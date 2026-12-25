@@ -25,6 +25,7 @@
 #include <rclcpp/rclcpp.hpp>
 
 #include "bridge_handle_gz_to_ros_parameters.hpp"
+#include "gz_callback_guard.hpp"
 #include "ros_gz_bridge/visibility_control.hpp"
 
 namespace ros_gz_bridge
@@ -64,7 +65,8 @@ public:
     const std::string & topic_name,
     size_t queue_size,
     rclcpp::PublisherBase::SharedPtr ros_pub,
-    const BridgeHandleGzToRosParameters & gz_to_ros_parameters) = 0;
+    const BridgeHandleGzToRosParameters & gz_to_ros_parameters,
+    std::shared_ptr<GzCallbackGuard> callback_guard) = 0;
 };
 
 }  // namespace ros_gz_bridge
