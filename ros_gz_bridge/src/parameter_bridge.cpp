@@ -171,6 +171,10 @@ int main(int argc, char * argv[])
 
   // ROS 2 spinner
   rclcpp::spin(bridge_node);
+  // Destroy the bridge explicitly so that its destructor, which waits for a Gazebo
+  // callback that is still running (see GzCallbackGuard), runs here on the main
+  // thread. rclcpp has already been shut down by the signal handler when spin returns.
+  bridge_node.reset();
   rclcpp::shutdown();
 
   return 0;
