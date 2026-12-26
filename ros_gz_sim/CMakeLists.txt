@@ -381,10 +381,12 @@ if(BUILD_TESTING)
   add_launch_test(test/test_remove_node.launch.py TIMEOUT 200)
   add_launch_test(test/test_gz_simulation_interfaces.launch.py TIMEOUT 300)
   add_launch_test(test/test_gz_simulation_interfaces_disabled.launch.py TIMEOUT 200)
+  add_launch_test(test/test_gz_sim.launch.py TIMEOUT 200)
 
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(test_gazebo_ros_paths test/test_gazebo_ros_paths.py)
   ament_add_pytest_test(test_xml_launch_files test/test_xml_launch_files.py)
+  ament_add_pytest_test(test_gz_sim_cmd test/test_gz_sim_cmd.py)
 endif()
 
 ament_package()

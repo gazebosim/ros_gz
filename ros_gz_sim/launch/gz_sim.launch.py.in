@@ -33,14 +33,23 @@ def get_executable_path(command):
             f"Could not find the '{command}' executable in PATH. Is Gazebo installed?")
     if path.lower().endswith('.bat'):
         path = os.path.splitext(path)[0]
-    # The command is run through a shell, so quote paths with spaces.
+    return path
+
+def quote_for_shell(arg):
+    # Quote arguments with spaces or shell metacharacters when running through a shell.
     if os.name == 'nt':
-        return f'"{path}"' if ' ' in path else path
-    return shlex.quote(path)
+        return f'"{arg}"' if ' ' in arg else arg
+    return shlex.quote(arg)
 
 def launch_argument_as_bool(context, name):
     # Accepts 'true'/'false'/'1'/'0' in any case, like IfCondition.
     return evaluate_condition_expression(context, [LaunchConfiguration(name)])
+
+def build_gz_cmd(exec_cmd, exec_args, gz_version, use_shell):
+    if use_shell:
+        quoted_exec = [quote_for_shell(part) for part in exec_cmd]
+        return quoted_exec + [exec_args, '--force-version', gz_version]
+    return list(exec_cmd) + shlex.split(exec_args) + ['--force-version', gz_version]
 
 def launch_gz(context, *args, **kwargs):
     env = GazeboRosPaths.get_env()
@@ -51,6 +60,7 @@ def launch_gz(context, *args, **kwargs):
     ign_version = LaunchConfiguration('ign_version').perform(context)
     debugger = launch_argument_as_bool(context, 'debugger')
     on_exit_shutdown = launch_argument_as_bool(context, 'on_exit_shutdown')
+    use_shell = launch_argument_as_bool(context, 'shell')
     debug_env = launch_argument_as_bool(context, 'debug_env')
 
     if not len(gz_args) and len(ign_args):
@@ -60,12 +70,12 @@ def launch_gz(context, *args, **kwargs):
         exec_args = gz_args
 
     if len(ign_version) or (ign_version == '' and int(gz_version) < 7):
-        exec = 'ruby ' + get_executable_path('ign') + ' gazebo'
+        exec_cmd = ['ruby', get_executable_path('ign'), 'gazebo']
 
         if len(ign_version):
             gz_version = ign_version
     else:
-        exec = 'ruby ' + get_executable_path('gz') + ' sim'
+        exec_cmd = ['ruby', get_executable_path('gz'), 'sim']
 
     if debugger:
         debug_prefix = 'x-terminal-emulator -e gdb -ex run --args'
@@ -77,12 +87,14 @@ def launch_gz(context, *args, **kwargs):
     else:
         on_exit = None
 
+    cmd = build_gz_cmd(exec_cmd, exec_args, gz_version, use_shell)
+
     ld = [ExecuteProcess(
-                cmd=[exec, exec_args, '--force-version', gz_version],
+                cmd=cmd,
                 name='gazebo',
                 output='screen',
                 additional_env=env,
-                shell=True,
+                shell=use_shell,
                 prefix=debug_prefix,
                 on_exit=on_exit
                 )
@@ -119,5 +131,12 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'on_exit_shutdown', default_value='false',
             description='Shutdown on gz-sim exit'),
+        DeclareLaunchArgument(
+            'shell', default_value='true',
+            description=(
+                'Run Gazebo through a shell (true) or directly (false). '
+                'When false, $VAR, ~, and globs in gz_args are not expanded, '
+                'and when running the GUI (without -s), the GUI may remain '
+                'running after SIGINT because gz sim does not forward the signal.')),
         OpaqueFunction(function = launch_gz),
     ])
