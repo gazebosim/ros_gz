@@ -106,5 +106,6 @@ int main(int argc, char ** argv)
   rclcpp::init(argc, argv);
   const auto ret = RUN_ALL_TESTS();
   kTestNode.reset();
+  rclcpp::shutdown();
   return ret;
 }
