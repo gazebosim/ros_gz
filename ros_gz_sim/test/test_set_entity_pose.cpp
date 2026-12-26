@@ -14,11 +14,13 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <chrono>
 #include <future>
 #include <thread>
+#include <type_traits>
 
 #include <rclcpp/rclcpp.hpp>
 #include <geometry_msgs/msg/pose.hpp>
@@ -209,6 +211,39 @@ TEST(SetEntityPoseTest, InvalidInputs) {
   if (service_thread.joinable()) {
     service_thread.join();
   }
+  rclcpp::shutdown();
+}
+
+// Gives access to the name of the service used by the node
+class EntityPoseSetterService : public EntityPoseSetter
+{
+public:
+  using EntityPoseSetter::EntityPoseSetter;
+  std::string name() const {return client_->get_service_name();}
+  bool has_client() const {return client_ != nullptr;}
+};
+
+TEST(SetEntityPoseTest, ServiceName) {
+  rclcpp::init(0, nullptr);
+  EXPECT_EQ(EntityPoseSetterService().name(), "/world/default/set_pose");
+  EXPECT_EQ(EntityPoseSetterService("shapes").name(), "/world/shapes/set_pose");
+  EXPECT_EQ(EntityPoseSetterService(std::string("shapes")).name(), "/world/shapes/set_pose");
+  rclcpp::shutdown();
+}
+
+// The constructor with a world name must not make these calls ambiguous
+TEST(SetEntityPoseTest, ConstructorsWithClient) {
+  using Client = rclcpp::Client<ros_gz_interfaces::srv::SetEntityPose>;
+  static_assert(std::is_constructible_v<EntityPoseSetter, std::nullptr_t>);
+  static_assert(std::is_constructible_v<EntityPoseSetter, Client::SharedPtr>);
+
+  rclcpp::init(0, nullptr);
+  EXPECT_FALSE(EntityPoseSetterService(nullptr).has_client());
+  EXPECT_FALSE(std::make_shared<EntityPoseSetterService>(nullptr)->has_client());
+  EXPECT_FALSE(EntityPoseSetterService(Client::SharedPtr()).has_client());
+  auto node = std::make_shared<rclcpp::Node>("client_owner");
+  auto client = node->create_client<ros_gz_interfaces::srv::SetEntityPose>("/injected");
+  EXPECT_EQ(EntityPoseSetterService(client).name(), "/injected");
   rclcpp::shutdown();
 }
 

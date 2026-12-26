@@ -22,6 +22,9 @@
 #include <rclcpp/rclcpp.hpp>
 #include <tf2/LinearMath/Quaternion.hpp>
 
+#include "entity_tool_node_names.hpp"
+#include "world_selection.hpp"
+
 /// \brief Main entry point for the entity spawner node.
 /// \details Parses arguments, constructs a pose, and calls the spawn service.
 /// \param[in] argc Number of command-line arguments.
@@ -71,7 +74,8 @@ int main(int argc, char **argv)
     }
 
     // Create spawner and call service
-    auto spawner = std::make_shared<EntitySpawner>();
+    auto spawner = std::make_shared<EntitySpawner>(
+      select_world_name(args.world_name, "create", kEntitySpawnerNodeName));
     bool result =
       spawner->spawn_entity(args.model_name, args.sdf_filename, pose);
 

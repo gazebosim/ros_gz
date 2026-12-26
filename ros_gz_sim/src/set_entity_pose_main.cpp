@@ -14,6 +14,7 @@
 
 #include "ros_gz_sim/set_entity_pose.hpp"
 
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -22,6 +23,10 @@
 #include <CLI/CLI.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <ros_gz_interfaces/msg/entity.hpp>
+
+#include "entity_tool_arguments.hpp"
+#include "entity_tool_node_names.hpp"
+#include "world_selection.hpp"
 
 int main(int argc, char **argv)
 {
@@ -63,9 +68,13 @@ int main(int argc, char **argv)
   quat_option->excludes(euler_option);
   euler_option->excludes(quat_option);
 
+  // World option
+  std::string world_name;
+  add_world_option(app, world_name);
+
   // Parse and catch any CLI errors
   try {
-    app.parse(argc, argv);
+    parse_non_ros_arguments(app, argc, argv);
   } catch (const CLI::ParseError & e) {
     return app.exit(e);
   }
@@ -103,12 +112,19 @@ int main(int argc, char **argv)
     use_quaternion = false;
   }
 
-  // Create pose setter and call service
-  auto pose_setter = std::make_shared<EntityPoseSetter>();
-  bool result =
-    pose_setter->set_entity_pose(entity_name, entity_id, entity_type, x, y, z,
-                                  qx, qy, qz, qw, use_quaternion);
+  try {
+    // Create pose setter and call service
+    auto pose_setter = std::make_shared<EntityPoseSetter>(
+      select_world_name(world_name, "set_pose", kEntityPoseSetterNodeName));
+    bool result =
+      pose_setter->set_entity_pose(entity_name, entity_id, entity_type, x, y, z,
+                                    qx, qy, qz, qw, use_quaternion);
 
-  rclcpp::shutdown();
-  return result ? 0 : 1;
+    rclcpp::shutdown();
+    return result ? 0 : 1;
+  } catch (const std::exception & e) {
+    std::cerr << "Error: " << e.what() << std::endl;
+    rclcpp::shutdown();
+    return 1;
+  }
 }

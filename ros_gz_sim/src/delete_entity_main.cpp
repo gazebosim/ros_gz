@@ -14,6 +14,7 @@
 
 #include "ros_gz_sim/delete_entity.hpp"
 
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -21,6 +22,10 @@
 #include <CLI/CLI.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <ros_gz_interfaces/msg/entity.hpp>
+
+#include "entity_tool_arguments.hpp"
+#include "entity_tool_node_names.hpp"
+#include "world_selection.hpp"
 
 int main(int argc, char **argv)
 {
@@ -46,9 +51,13 @@ int main(int argc, char **argv)
                    "Entity type: 0=NONE, 1=LIGHT, 2=MODEL(default), 3=LINK, "
                    "4=VISUAL, 5=COLLISION, 6=SENSOR, 7=JOINT");
 
+  // World option
+  std::string world_name;
+  add_world_option(app, world_name);
+
   // Parse and catch any CLI errors
   try {
-    app.parse(argc, argv);
+    parse_non_ros_arguments(app, argc, argv);
   } catch (const CLI::ParseError & e) {
     return app.exit(e);
   }
@@ -60,10 +69,17 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  // Create deleter and call service
-  auto deleter = std::make_shared<EntityDeleter>();
-  bool result = deleter->delete_entity(entity_name, entity_id, entity_type);
+  try {
+    // Create deleter and call service
+    auto deleter = std::make_shared<EntityDeleter>(
+      select_world_name(world_name, "remove", kEntityDeleterNodeName));
+    bool result = deleter->delete_entity(entity_name, entity_id, entity_type);
 
-  rclcpp::shutdown();
-  return result ? 0 : 1;
+    rclcpp::shutdown();
+    return result ? 0 : 1;
+  } catch (const std::exception & e) {
+    std::cerr << "Error: " << e.what() << std::endl;
+    rclcpp::shutdown();
+    return 1;
+  }
 }

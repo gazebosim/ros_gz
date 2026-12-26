@@ -22,20 +22,26 @@
  #include <ros_gz_interfaces/msg/entity.hpp>
  #include <ros_gz_interfaces/srv/delete_entity.hpp>
 
+ #include "entity_tool_node_names.hpp"
+
 using namespace std::chrono_literals;
 
  // Default constructor
 EntityDeleter::EntityDeleter()
-: Node("entity_deleter")
+: EntityDeleter(std::string("default")) {}
+
+ // Constructor with world name
+EntityDeleter::EntityDeleter(const std::string & world_name)
+: Node(kEntityDeleterNodeName)
 {
   client_ = create_client<ros_gz_interfaces::srv::DeleteEntity>(
-     "/world/default/remove");
+    "/world/" + world_name + "/remove");
 }
 
  // Constructor with external client.
 EntityDeleter::EntityDeleter(
   rclcpp::Client<ros_gz_interfaces::srv::DeleteEntity>::SharedPtr client)
-: Node("entity_deleter"), client_(client) {}
+: Node(kEntityDeleterNodeName), client_(client) {}
 
  // Implementation of the delete_entity method
 bool EntityDeleter::delete_entity(
@@ -49,7 +55,9 @@ bool EntityDeleter::delete_entity(
                    "Interrupted while waiting for the service. Exiting.");
       return false;
     }
-    RCLCPP_INFO(this->get_logger(), "Service not available, waiting...");
+    RCLCPP_INFO(
+      this->get_logger(), "Service [%s] not available, waiting...",
+      client_->get_service_name());
   }
 
    // Create the request

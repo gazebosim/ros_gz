@@ -14,11 +14,15 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <chrono>
 #include <future>
+#include <stdexcept>
 #include <thread>
+#include <type_traits>
+#include <vector>
 
 #include <rclcpp/rclcpp.hpp>
 #include <geometry_msgs/msg/pose.hpp>
@@ -77,6 +81,51 @@ TEST(SpawnEntityTest, QuaternionArgumentParsing) {
   EXPECT_DOUBLE_EQ(args.quaternion[1], 0.2);
   EXPECT_DOUBLE_EQ(args.quaternion[2], 0.3);
   EXPECT_DOUBLE_EQ(args.quaternion[3], 0.9);
+}
+
+// Parses the given arguments, preceded by the program name
+CommandLineArgs parse(std::vector<const char *> argv)
+{
+  argv.insert(argv.begin(), "spawn_entity");
+  return parse_arguments(static_cast<int>(argv.size()), const_cast<char **>(argv.data()));
+}
+
+TEST(SpawnEntityTest, WorldArgument) {
+  EXPECT_EQ(parse({"--name", "m", "--sdf_filename", "f"}).world_name, "");
+  EXPECT_EQ(parse({"--name", "m", "--sdf_filename", "f", "--world", ""}).world_name, "");
+  EXPECT_EQ(
+    parse({"--world", "shapes", "--name", "m", "--sdf_filename", "f"}).world_name, "shapes");
+  EXPECT_EQ(
+    parse({"--name", "m", "--sdf_filename", "f", "--world=shapes"}).world_name, "shapes");
+}
+
+// ROS arguments, which launch always adds, must not reach the parser
+TEST(SpawnEntityTest, RosArgumentsAreIgnored) {
+  const auto args = parse(
+    {"--name", "m", "--ros-args", "-r", "__node:=foo", "-p", "use_sim_time:=true", "--",
+      "--sdf_filename", "f", "--world", "shapes", "--pos", "1", "-2", "3", "--ros-args"});
+  EXPECT_EQ(args.model_name, "m");
+  EXPECT_EQ(args.sdf_filename, "f");
+  EXPECT_EQ(args.world_name, "shapes");
+  EXPECT_EQ(args.position, (std::vector<double>{1.0, -2.0, 3.0}));
+}
+
+TEST(SpawnEntityTest, InvalidArguments) {
+  // Missing required options
+  EXPECT_THROW(parse({"--name", "m"}), std::runtime_error);
+  EXPECT_THROW(parse({"--sdf_filename", "f"}), std::runtime_error);
+  // Unknown option, also next to ROS arguments
+  EXPECT_THROW(parse({"--name", "m", "--sdf_filename", "f", "--foo"}), std::runtime_error);
+  EXPECT_THROW(
+    parse({"--name", "m", "--sdf_filename", "f", "--foo", "--ros-args", "-r", "a:=b"}),
+    std::runtime_error);
+  // Incomplete position
+  EXPECT_THROW(
+    parse({"--name", "m", "--sdf_filename", "f", "--pos", "1", "2"}), std::runtime_error);
+  // Both orientations
+  EXPECT_THROW(
+    parse({"--name", "m", "--sdf_filename", "f", "--quat", "0", "0", "0", "1",
+      "--euler", "0", "0", "0"}), std::runtime_error);
 }
 
 // Simple implementation of the spawn service for testing
@@ -167,6 +216,39 @@ TEST(SpawnEntityTest, SpawnEntityIntegration) {
   if (service_thread.joinable()) {
     service_thread.join();
   }
+  rclcpp::shutdown();
+}
+
+// Gives access to the name of the service used by the node
+class EntitySpawnerService : public EntitySpawner
+{
+public:
+  using EntitySpawner::EntitySpawner;
+  std::string name() const {return client_->get_service_name();}
+  bool has_client() const {return client_ != nullptr;}
+};
+
+TEST(SpawnEntityTest, ServiceName) {
+  rclcpp::init(0, nullptr);
+  EXPECT_EQ(EntitySpawnerService().name(), "/world/default/create");
+  EXPECT_EQ(EntitySpawnerService("shapes").name(), "/world/shapes/create");
+  EXPECT_EQ(EntitySpawnerService(std::string("shapes")).name(), "/world/shapes/create");
+  rclcpp::shutdown();
+}
+
+// The constructor with a world name must not make these calls ambiguous
+TEST(SpawnEntityTest, ConstructorsWithClient) {
+  using Client = rclcpp::Client<ros_gz_interfaces::srv::SpawnEntity>;
+  static_assert(std::is_constructible_v<EntitySpawner, std::nullptr_t>);
+  static_assert(std::is_constructible_v<EntitySpawner, Client::SharedPtr>);
+
+  rclcpp::init(0, nullptr);
+  EXPECT_FALSE(EntitySpawnerService(nullptr).has_client());
+  EXPECT_FALSE(std::make_shared<EntitySpawnerService>(nullptr)->has_client());
+  EXPECT_FALSE(EntitySpawnerService(Client::SharedPtr()).has_client());
+  auto node = std::make_shared<rclcpp::Node>("client_owner");
+  auto client = node->create_client<ros_gz_interfaces::srv::SpawnEntity>("/injected");
+  EXPECT_EQ(EntitySpawnerService(client).name(), "/injected");
   rclcpp::shutdown();
 }
 

@@ -14,11 +14,13 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <chrono>
 #include <future>
 #include <thread>
+#include <type_traits>
 
 #include <rclcpp/rclcpp.hpp>
 #include <ros_gz_interfaces/msg/entity.hpp>
@@ -194,6 +196,39 @@ TEST(DeleteEntityTest, InvalidInputs) {
   if (service_thread.joinable()) {
     service_thread.join();
   }
+  rclcpp::shutdown();
+}
+
+// Gives access to the name of the service used by the node
+class EntityDeleterService : public EntityDeleter
+{
+public:
+  using EntityDeleter::EntityDeleter;
+  std::string name() const {return client_->get_service_name();}
+  bool has_client() const {return client_ != nullptr;}
+};
+
+TEST(DeleteEntityTest, ServiceName) {
+  rclcpp::init(0, nullptr);
+  EXPECT_EQ(EntityDeleterService().name(), "/world/default/remove");
+  EXPECT_EQ(EntityDeleterService("shapes").name(), "/world/shapes/remove");
+  EXPECT_EQ(EntityDeleterService(std::string("shapes")).name(), "/world/shapes/remove");
+  rclcpp::shutdown();
+}
+
+// The constructor with a world name must not make these calls ambiguous
+TEST(DeleteEntityTest, ConstructorsWithClient) {
+  using Client = rclcpp::Client<ros_gz_interfaces::srv::DeleteEntity>;
+  static_assert(std::is_constructible_v<EntityDeleter, std::nullptr_t>);
+  static_assert(std::is_constructible_v<EntityDeleter, Client::SharedPtr>);
+
+  rclcpp::init(0, nullptr);
+  EXPECT_FALSE(EntityDeleterService(nullptr).has_client());
+  EXPECT_FALSE(std::make_shared<EntityDeleterService>(nullptr)->has_client());
+  EXPECT_FALSE(EntityDeleterService(Client::SharedPtr()).has_client());
+  auto node = std::make_shared<rclcpp::Node>("client_owner");
+  auto client = node->create_client<ros_gz_interfaces::srv::DeleteEntity>("/injected");
+  EXPECT_EQ(EntityDeleterService(client).name(), "/injected");
   rclcpp::shutdown();
 }
 

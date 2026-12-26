@@ -18,6 +18,7 @@
 #ifndef ROS_GZ_SIM__SET_ENTITY_POSE_HPP_
 #define ROS_GZ_SIM__SET_ENTITY_POSE_HPP_
 
+#include <cstddef>
 #include <memory>
 #include <string>
 
@@ -31,13 +32,24 @@
 /// \brief A ROS 2 node for setting entity poses in a Gazebo simulation.
 class EntityPoseSetter : public rclcpp::Node {
 public:
-  /// \brief Default constructor. Initializes the node and pose setter client.
+  /// \brief Default constructor. Initializes the node and pose setter client
+  /// for the world `default`.
   EntityPoseSetter();
+
+  /// \brief Constructor that selects the world to act on.
+  /// \param[in] world_name Name of the world. The service
+  /// `/world/<world_name>/set_pose` is used.
+  explicit EntityPoseSetter(const std::string & world_name);
 
   /// \brief Constructor that accepts an external pose service client.
   /// \param[in] client Shared pointer to the set entity pose service client.
   explicit EntityPoseSetter(
     rclcpp::Client<ros_gz_interfaces::srv::SetEntityPose>::SharedPtr client);
+
+  /// \brief Constructor without a service client, same as passing a null client.
+  /// Without it, `nullptr` would also match the world name.
+  explicit EntityPoseSetter(std::nullptr_t)
+  : EntityPoseSetter(rclcpp::Client<ros_gz_interfaces::srv::SetEntityPose>::SharedPtr()) {}
 
   /// \brief Sets the pose of an entity in the simulation.
   /// \param[in] entity_name Name of the entity.
