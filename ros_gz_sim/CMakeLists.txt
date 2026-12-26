@@ -377,8 +377,10 @@ if(BUILD_TESTING)
   ament_add_gtest_test(test_delete_entity)
 
   add_launch_test(test/test_create_node.launch.py TIMEOUT 200)
+  add_launch_test(test/test_create_empty_world_flag.launch.py TIMEOUT 120)
   add_launch_test(test/test_remove_node.launch.py TIMEOUT 200)
   add_launch_test(test/test_gz_simulation_interfaces.launch.py TIMEOUT 300)
+  add_launch_test(test/test_gz_simulation_interfaces_disabled.launch.py TIMEOUT 200)
   add_launch_test(test/test_gz_sim.launch.py TIMEOUT 200)
 
   find_package(ament_cmake_pytest REQUIRED)
