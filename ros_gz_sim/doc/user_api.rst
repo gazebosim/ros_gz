@@ -43,9 +43,11 @@ Full API page:
 
    #include <ros_gz_sim/spawn_entity.hpp>
 
-   auto spawner = std::make_shared<EntitySpawner>();
+   auto spawner = std::make_shared<EntitySpawner>("shapes");  // world name
    geometry_msgs::msg::Pose pose;  // identity
    spawner->spawn_entity("my_model", "/path/to/model.sdf", pose);
+
+The default constructor uses the world ``default``.
 
 The free function :cpp:func:`parse_arguments` turns argv into a
 :cpp:struct:`CommandLineArgs` struct that accepts orientation as
@@ -64,11 +66,12 @@ Full API page:
 
    #include <ros_gz_sim/delete_entity.hpp>
 
-   auto deleter = std::make_shared<EntityDeleter>();
+   auto deleter = std::make_shared<EntityDeleter>("shapes");  // world name
    deleter->delete_entity("my_model", /*id=*/0, /*type=*/0);
 
 An entity can be identified by any of ``name``, ``id``, or ``type``; unused
-identifiers should be left at their default value.
+identifiers should be left at their default value.  The default constructor uses
+the world ``default``.
 
 EntityPoseSetter
 ----------------
@@ -83,7 +86,7 @@ Full API page:
 
    #include <ros_gz_sim/set_entity_pose.hpp>
 
-   auto setter = std::make_shared<EntityPoseSetter>();
+   auto setter = std::make_shared<EntityPoseSetter>("shapes");  // world name
    // Position + quaternion form
    setter->set_entity_pose("my_model", 0, 0,
                            1.0, 2.0, 0.5,       // x y z
@@ -91,7 +94,8 @@ Full API page:
                            /*use_quaternion=*/true);
 
 Passing ``use_quaternion = false`` reinterprets the final four arguments as
-Euler angles (roll, pitch, yaw, ignored).
+Euler angles (roll, pitch, yaw, ignored).  The default constructor uses the world
+``default``.
 
 Stopwatch
 ---------

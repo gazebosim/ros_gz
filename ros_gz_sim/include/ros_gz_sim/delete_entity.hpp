@@ -18,6 +18,7 @@
 #ifndef ROS_GZ_SIM__DELETE_ENTITY_HPP_
 #define ROS_GZ_SIM__DELETE_ENTITY_HPP_
 
+#include <cstddef>
 #include <memory>
 #include <string>
 
@@ -28,13 +29,24 @@
 /// \brief A ROS 2 node for deleting entities from a Gazebo simulation.
 class EntityDeleter : public rclcpp::Node {
 public:
-  /// \brief Default constructor. Initializes the node and delete entity client.
+  /// \brief Default constructor. Initializes the node and delete entity client
+  /// for the world `default`.
   EntityDeleter();
+
+  /// \brief Constructor that selects the world to act on.
+  /// \param[in] world_name Name of the world. The service
+  /// `/world/<world_name>/remove` is used.
+  explicit EntityDeleter(const std::string & world_name);
 
   /// \brief Constructor that accepts an external delete service client.
   /// \param[in] client Shared pointer to the delete entity service client.
   explicit EntityDeleter(
     rclcpp::Client<ros_gz_interfaces::srv::DeleteEntity>::SharedPtr client);
+
+  /// \brief Constructor without a service client, same as passing a null client.
+  /// Without it, `nullptr` would also match the world name.
+  explicit EntityDeleter(std::nullptr_t)
+  : EntityDeleter(rclcpp::Client<ros_gz_interfaces::srv::DeleteEntity>::SharedPtr()) {}
 
   /// \brief Deletes an entity from the simulation.
   /// \param[in] entity_name Name of the entity.

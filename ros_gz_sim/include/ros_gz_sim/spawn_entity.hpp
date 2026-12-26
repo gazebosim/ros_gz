@@ -19,6 +19,7 @@
 #define ROS_GZ_SIM__SPAWN_ENTITY_HPP_
 
 #include <chrono>
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <vector>
@@ -38,9 +39,11 @@ struct CommandLineArgs
   std::vector<double> position;     ///< XYZ position of the model.
   std::vector<double> quaternion;   ///< Orientation as quaternion [x, y, z, w].
   std::vector<double> euler;        ///< Orientation as Euler angles [roll, pitch, yaw].
+  std::string world_name;           ///< World to spawn the model in, empty if not given.
 };
 
 /// \brief Parses command-line arguments for spawning an entity.
+/// ROS arguments (`--ros-args ...`) are ignored.
 /// \param[in] argc Argument count.
 /// \param[in] argv Argument vector.
 /// \return Struct containing parsed arguments.
@@ -49,14 +52,25 @@ CommandLineArgs parse_arguments(int argc, char **argv);
 /// \brief A ROS 2 node for spawning entities into a Gazebo simulation.
 class EntitySpawner : public rclcpp::Node {
 public:
-  /// \brief Default constructor. Initializes the node and spawn client.
+  /// \brief Default constructor. Initializes the node and spawn client
+  /// for the world `default`.
   EntitySpawner();
+
+  /// \brief Constructor that selects the world to act on.
+  /// \param[in] world_name Name of the world. The service
+  /// `/world/<world_name>/create` is used.
+  explicit EntitySpawner(const std::string & world_name);
 
   /// \brief Constructor that accepts an external spawn service client.
   /// \param[in] client Shared pointer to the spawn entity service
   /// client.
   explicit EntitySpawner(
     rclcpp::Client<ros_gz_interfaces::srv::SpawnEntity>::SharedPtr client);
+
+  /// \brief Constructor without a service client, same as passing a null client.
+  /// Without it, `nullptr` would also match the world name.
+  explicit EntitySpawner(std::nullptr_t)
+  : EntitySpawner(rclcpp::Client<ros_gz_interfaces::srv::SpawnEntity>::SharedPtr()) {}
 
   /// \brief Spawns a model entity in the simulation.
   /// \param[in] model_name Name of the model.

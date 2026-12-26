@@ -66,6 +66,8 @@ Orientation may be passed either as a quaternion (``--quat X Y Z W``) or
 Euler angles in radians (``--euler ROLL PITCH YAW``), but not both.  See
 :cpp:func:`parse_arguments`.
 
+Use ``--world`` to choose the world, see `Selecting the world`_.
+
 remove
 ------
 
@@ -88,7 +90,8 @@ Invokes :cpp:class:`EntityDeleter` against
    ros2 run ros_gz_sim delete_entity --name my_robot
 
 An entity can be identified by name, numeric id, or type; unused identifiers
-may be omitted.
+may be omitted.  Use ``--world`` to choose the world, see
+`Selecting the world`_.
 
 set_entity_pose
 ---------------
@@ -103,7 +106,32 @@ Invokes :cpp:class:`EntityPoseSetter` against
 
 The entity is identified by ``--name`` or ``--id``.  Orientation may be passed
 either as a quaternion (``--quat X Y Z W``) or Euler angles in radians
-(``--euler ROLL PITCH YAW``), but not both.
+(``--euler ROLL PITCH YAW``), but not both.  Use ``--world`` to choose the
+world, see `Selecting the world`_.
+
+Selecting the world
+-------------------
+
+``spawn_entity``, ``delete_entity`` and ``set_entity_pose`` call the ROS
+services ``/world/<world_name>/create``, ``/world/<world_name>/remove`` and
+``/world/<world_name>/set_pose``, which ``ros_gz_bridge`` has to offer.  Choose
+the world with ``--world``:
+
+.. code-block:: bash
+
+   ros2 run ros_gz_sim set_entity_pose --world shapes --name box --pos 3 2 1
+
+If ``--world`` is omitted, Gazebo is asked for the world it is running.  If there
+are several worlds or servers, the tool exits with an error and ``--world`` is
+required.
+
+If no Gazebo server is found within 30 seconds, for example because it can't be
+reached from this host, the world ``default`` is used if its ROS service exists.
+Otherwise, or if a server is found but doesn't report its world, the tool exits
+with an error.  Pass ``--world`` to avoid the wait.
+
+ROS remappings apply to these services, also when checking if the service of the
+world ``default`` exists.
 
 Reference Launch Files
 ----------------------

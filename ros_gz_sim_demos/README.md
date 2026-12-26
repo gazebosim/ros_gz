@@ -221,6 +221,9 @@ This package enables seamless communication between ROS 2 and Gazebo, allowing y
 gz sim -v 4 ~/ros2_ws/src/ros_gz/ros_gz_sim_demos/worlds/default.sdf
 ```
 
+The tools below act on the world that Gazebo is running. Use `--world <world_name>` to select it explicitly, which is required when there are several worlds or Gazebo servers.
+If your world isn't named `default`, replace `default` in the names of the bridged services.
+
 ### 1. Spawning Entities
 
 Spawn new entities into the simulation:
@@ -234,7 +237,7 @@ ros2 run ros_gz_bridge parameter_bridge /world/default/create@ros_gz_interfaces/
 2. Spawn your entity:
 
 ```bash
-ros2 run ros_gz_sim spawn_entity --name <model_name> --sdf_filename <path_to_sdf_file> [--pos x y z] [--quat x y z w | --euler roll pitch yaw]
+ros2 run ros_gz_sim spawn_entity --name <model_name> --sdf_filename <path_to_sdf_file> [--world WORLD] [--pos x y z] [--quat x y z w | --euler roll pitch yaw]
 ```
 
 **Example:**
@@ -264,7 +267,7 @@ ros2 run ros_gz_bridge parameter_bridge /world/default/set_pose@ros_gz_interface
 2. Set the entity's pose:
 
 ```bash
-ros2 run ros_gz_sim set_entity_pose [--name NAME | --id ID] [--type TYPE] [--pos X Y Z] [--quat X Y Z W | --euler ROLL PITCH YAW]
+ros2 run ros_gz_sim set_entity_pose [--name NAME | --id ID] [--world WORLD] [--type TYPE] [--pos X Y Z] [--quat X Y Z W | --euler ROLL PITCH YAW]
 ```
 
 **Examples:**
@@ -296,7 +299,7 @@ ros2 run ros_gz_bridge parameter_bridge /world/default/remove@ros_gz_interfaces/
 2. Delete the entity:
 
 ```bash
-ros2 run ros_gz_sim delete_entity [--name NAME | --id ID] [--type TYPE]
+ros2 run ros_gz_sim delete_entity [--name NAME | --id ID] [--world WORLD] [--type TYPE]
 ```
 
 **Examples:**

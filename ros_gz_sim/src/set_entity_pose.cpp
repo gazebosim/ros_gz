@@ -29,20 +29,26 @@
 #include <tf2/LinearMath/Quaternion.hpp>
 #include <tf2/LinearMath/Matrix3x3.hpp>
 
+#include "entity_tool_node_names.hpp"
+
 using namespace std::chrono_literals;
 
 // Default constructor
 EntityPoseSetter::EntityPoseSetter()
-: Node("entity_pose_setter")
+: EntityPoseSetter(std::string("default")) {}
+
+// Constructor with world name
+EntityPoseSetter::EntityPoseSetter(const std::string & world_name)
+: Node(kEntityPoseSetterNodeName)
 {
   client_ = create_client<ros_gz_interfaces::srv::SetEntityPose>(
-      "/world/default/set_pose");
+    "/world/" + world_name + "/set_pose");
 }
 
 // Constructor with external client
 EntityPoseSetter::EntityPoseSetter(
   rclcpp::Client<ros_gz_interfaces::srv::SetEntityPose>::SharedPtr client)
-: Node("entity_pose_setter"), client_(client) {}
+: Node(kEntityPoseSetterNodeName), client_(client) {}
 
 // Implementation of the set_entity_pose method
 bool EntityPoseSetter::set_entity_pose(
@@ -58,7 +64,9 @@ bool EntityPoseSetter::set_entity_pose(
                     "Interrupted while waiting for the service. Exiting.");
       return false;
     }
-    RCLCPP_INFO(this->get_logger(), "Service not available, waiting...");
+    RCLCPP_INFO(
+      this->get_logger(), "Service [%s] not available, waiting...",
+      client_->get_service_name());
   }
 
   // Create the request

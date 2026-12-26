@@ -69,6 +69,8 @@ target_link_libraries(delete_entity ament_cmake_ros_core::ament_ros_defaults ${P
                       ${builtin_interfaces_TARGETS}
                       ${geometry_msgs_TARGETS}
                       ${ros_gz_interfaces_TARGETS}
+                      gz-msgs::core
+                      gz-transport::core
                       rclcpp::rclcpp)
 target_include_directories(delete_entity PRIVATE ${CLI11_INCLUDE_DIRS})
 
@@ -182,6 +184,8 @@ target_link_libraries(set_entity_pose ament_cmake_ros_core::ament_ros_defaults $
                       ${builtin_interfaces_TARGETS}
                       ${geometry_msgs_TARGETS}
                       ${ros_gz_interfaces_TARGETS}
+                      gz-msgs::core
+                      gz-transport::core
                       rclcpp::rclcpp
                       tf2::tf2
                       tf2_ros::tf2_ros)
@@ -192,6 +196,8 @@ target_link_libraries(spawn_entity ament_cmake_ros_core::ament_ros_defaults ${PR
                       ${builtin_interfaces_TARGETS}
                       ${geometry_msgs_TARGETS}
                       ${ros_gz_interfaces_TARGETS}
+                      gz-msgs::core
+                      gz-transport::core
                       rclcpp::rclcpp
                       tf2::tf2
                       tf2_ros::tf2_ros)
@@ -276,6 +282,7 @@ if(BUILD_TESTING)
 
   # GTest
   find_package(ament_cmake_gtest REQUIRED)
+  find_package(ament_cmake_ros REQUIRED)
   find_package(launch_testing_ament_cmake REQUIRED)
   ament_find_gtest()
 
@@ -290,6 +297,8 @@ if(BUILD_TESTING)
     test/test_gz_simulation_interfaces_shutdown.cpp)
   ament_add_gtest_executable(test_set_entity_pose test/test_set_entity_pose.cpp)
   ament_add_gtest_executable(test_delete_entity test/test_delete_entity.cpp)
+  ament_add_gtest_executable(test_world_selection test/test_world_selection.cpp)
+  ament_add_gtest_executable(test_gz_worlds test/test_gz_worlds.cpp)
   ament_add_gtest_executable(test_stopwatch test/test_stopwatch.cpp)
   ament_add_gtest_executable(test_stop_signal test/test_stop_signal.cpp)
 
@@ -313,6 +322,9 @@ if(BUILD_TESTING)
     test_stop_signal
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
   target_include_directories(
+    test_world_selection
+    PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
+  target_include_directories(
     test_set_entity_pose
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>)
@@ -325,6 +337,17 @@ if(BUILD_TESTING)
   target_link_libraries(test_stop_signal ament_cmake_ros_core::ament_ros_defaults)
   target_link_libraries(test_create ament_cmake_ros_core::ament_ros_defaults gz-transport::core)
   target_link_libraries(test_remove ament_cmake_ros_core::ament_ros_defaults gz-transport::core)
+  target_link_libraries(test_gz_worlds ament_cmake_ros_core::ament_ros_defaults
+                        gz-msgs::core
+                        gz-transport::core)
+  target_link_libraries(test_world_selection ament_cmake_ros_core::ament_ros_defaults
+                        ${PROJECT_NAME}_delete_entity
+                        ${PROJECT_NAME}_set_entity_pose
+                        ${PROJECT_NAME}_spawn_entity
+                        ${ros_gz_interfaces_TARGETS}
+                        gz-msgs::core
+                        gz-transport::core
+                        rclcpp::rclcpp)
   target_link_libraries(test_spawn_entity ament_cmake_ros_core::ament_ros_defaults ${PROJECT_NAME}_spawn_entity
                         ${builtin_interfaces_TARGETS}
                         ${geometry_msgs_TARGETS}
@@ -363,6 +386,8 @@ if(BUILD_TESTING)
       test_gz_simulation_interfaces_shutdown
       test_set_entity_pose
       test_delete_entity
+      test_gz_worlds
+      test_world_selection
       test_stopwatch
       test_stop_signal
     DESTINATION
@@ -375,10 +400,16 @@ if(BUILD_TESTING)
   ament_add_gtest_test(test_gz_simulation_interfaces_shutdown)
   ament_add_gtest_test(test_set_entity_pose)
   ament_add_gtest_test(test_delete_entity)
+  ament_add_gtest_test(test_world_selection TIMEOUT 120)
 
   add_launch_test(test/test_create_node.launch.py TIMEOUT 200)
   add_launch_test(test/test_create_empty_world_flag.launch.py TIMEOUT 120)
   add_launch_test(test/test_remove_node.launch.py TIMEOUT 200)
+  # Use a ROS domain of its own. Discovering unrelated nodes, such as those of tests
+  # running in parallel, makes it likelier that a service loses a request or response.
+  add_launch_test(test/test_entity_tools_world.launch.py
+    RUNNER "${ament_cmake_ros_DIR}/run_test_isolated.py"
+    TIMEOUT 450)
   add_launch_test(test/test_gz_simulation_interfaces.launch.py TIMEOUT 300)
   add_launch_test(test/test_gz_simulation_interfaces_disabled.launch.py TIMEOUT 200)
 

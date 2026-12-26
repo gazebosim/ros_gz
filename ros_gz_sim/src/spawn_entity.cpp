@@ -24,6 +24,9 @@
  #include <tf2/LinearMath/Quaternion.hpp>
  #include <tf2/LinearMath/Matrix3x3.hpp>
 
+ #include "entity_tool_arguments.hpp"
+ #include "entity_tool_node_names.hpp"
+
  /// \brief Parses command-line arguments using CLI11.
  /// \param[in] argc Argument count.
  /// \param[in] argv Argument vector.
@@ -41,6 +44,9 @@ CommandLineArgs parse_arguments(int argc, char **argv)
   app.add_option("--sdf_filename", args.sdf_filename, "Path to the SDF file")
   ->required();
 
+   // World (optional)
+  add_world_option(app, args.world_name);
+
    // Position parameters (optional)
   app.add_option("--pos", args.position, "Position as X Y Z")->expected(3);
 
@@ -57,7 +63,7 @@ CommandLineArgs parse_arguments(int argc, char **argv)
 
    // Parse and catch any CLI errors
   try {
-    app.parse(argc, argv);
+    parse_non_ros_arguments(app, argc, argv);
   } catch (const CLI::ParseError & e) {
     app.exit(e);
     throw std::runtime_error("Failed to parse command line arguments");
@@ -68,12 +74,17 @@ CommandLineArgs parse_arguments(int argc, char **argv)
 
  /// \brief Default constructor.
  /// \details Initializes the node and creates a spawn entity service client for
- /// Gazebo.
+ /// the world `default`.
 EntitySpawner::EntitySpawner()
-: Node("entity_spawner")
+: EntitySpawner(std::string("default")) {}
+
+ /// \brief Constructor that selects the world.
+ /// \param[in] world_name Name of the world to spawn entities in.
+EntitySpawner::EntitySpawner(const std::string & world_name)
+: Node(kEntitySpawnerNodeName)
 {
   client_ = create_client<ros_gz_interfaces::srv::SpawnEntity>(
-       "/world/default/create");
+    "/world/" + world_name + "/create");
 }
 
  /// \brief Constructor with external service client.
@@ -81,9 +92,9 @@ EntitySpawner::EntitySpawner()
  /// injection/testing.
 EntitySpawner::EntitySpawner(
   rclcpp::Client<ros_gz_interfaces::srv::SpawnEntity>::SharedPtr client)
-: Node("entity_spawner"), client_(client) {}
+: Node(kEntitySpawnerNodeName), client_(client) {}
 
- /// \brief Calls the `/world/default/create` service to spawn a model in Gazebo.
+ /// \brief Calls the `/world/<world_name>/create` service to spawn a model in Gazebo.
  /// \param[in] model_name Name of the entity.
  /// \param[in] sdf_filename Path to the SDF file to load.
  /// \param[in] pose Initial pose of the entity in the world frame.
@@ -102,7 +113,9 @@ bool EntitySpawner::spawn_entity(
                     "Interrupted while waiting for the service. Exiting.");
       return false;
     }
-    RCLCPP_INFO(this->get_logger(), "Service not available, waiting...");
+    RCLCPP_INFO(
+      this->get_logger(), "Service [%s] not available, waiting...",
+      client_->get_service_name());
   }
 
    // Create the request
