@@ -356,6 +356,76 @@ class TestGzSimulationInterfaces(unittest.TestCase):
         self.assertAlmostEqual(
             after.position.x, wall_pose.position.x + 2.0, delta=1e-2)
 
+    def test_set_entity_state_rotated_frame(self) -> None:
+        self.assert_result_ok(self.reset_simulation())
+        self.set_simulation_state(SimulationState.STATE_PLAYING)
+        # Wait for physics to refresh 'sphere' WorldPose after reset.
+        deadline = time.time() + 5.0
+        frame = self.get_entity_state('sphere').state.pose
+        while abs(frame.position.x) > 1e-2 and time.time() < deadline:
+            time.sleep(0.05)
+            frame = self.get_entity_state('sphere').state.pose
+        self.set_simulation_state(SimulationState.STATE_PAUSED)
+        yaw = 2 * math.atan2(frame.orientation.z, frame.orientation.w)
+        set_entity_state, request = self.setup_client(si.SetEntityState, 'set_entity_state')
+        request.entity = 'vehicle'
+        request.state.header.frame_id = 'sphere'
+        request.state.pose.position.x = 3.0
+        request.state.pose.position.z = 2.0
+        request.state.pose.orientation.w = 1.0
+        request.set_pose = True
+        self.assert_result_ok(self.call_and_spin(set_entity_state, request))
+        p = self.get_entity_state('vehicle').state.pose
+        self.assertAlmostEqual(p.position.x, frame.position.x + 3 * math.cos(yaw), delta=1e-2)
+        self.assertAlmostEqual(p.position.y, frame.position.y + 3 * math.sin(yaw), delta=1e-2)
+        self.assertAlmostEqual(p.position.z, frame.position.z + 2.0, delta=1e-2)
+        self.assertAlmostEqual(2 * math.atan2(p.orientation.z, p.orientation.w), yaw, delta=1e-2)
+
+    def test_set_entity_state_rejects_ambiguous_frame(self) -> None:
+        self.assert_result_ok(self.reset_simulation())
+        self.set_simulation_state(SimulationState.STATE_PAUSED)
+        before = self.get_entity_state('sphere').state.pose
+        set_entity_state, request = self.setup_client(si.SetEntityState, 'set_entity_state')
+        request.entity = 'sphere'
+        request.state.header.frame_id = 'wall_link'
+        request.state.pose.position.x = before.position.x + 1.0
+        request.state.pose.orientation.w = 1.0
+        request.set_pose = True
+        response = self.call_and_spin(set_entity_state, request)
+        self.assertEqual(response.result.result, Result.RESULT_OPERATION_FAILED)
+        after = self.get_entity_state('sphere').state.pose
+        self.assertAlmostEqual(after.position.x, before.position.x)
+
+        request.state.header.frame_id = 'incline::wall_link'
+        self.assert_result_ok(self.call_and_spin(set_entity_state, request))
+
+    def test_set_entity_state_relative_twist_moving_frame(self) -> None:
+        self.assert_result_ok(self.reset_simulation())
+        self.set_simulation_state(SimulationState.STATE_PLAYING)
+        set_entity_state, sphere_req = self.setup_client(si.SetEntityState, 'set_entity_state')
+        sphere_req.entity = 'sphere'
+        sphere_req.state.pose.position.z = 5.0
+        sphere_req.state.pose.orientation.w = 1.0
+        sphere_req.set_pose = True
+        sphere_req.state.twist.linear.x = 3.0
+        sphere_req.set_twist = True
+        self.assert_result_ok(self.call_and_spin(set_entity_state, sphere_req))
+        sphere_state = self.get_entity_state('sphere').state
+
+        _, box_req = self.setup_client(si.SetEntityState, 'set_entity_state')
+        box_req.entity = 'box'
+        box_req.state.header.frame_id = 'sphere'
+        box_req.state.pose.position.z = 2.0
+        box_req.state.pose.orientation.w = 1.0
+        box_req.set_pose = True
+        box_req.set_twist = True
+        self.assert_result_ok(self.call_and_spin(set_entity_state, box_req))
+        box_state = self.get_entity_state('box').state
+        self.assertAlmostEqual(
+            box_state.twist.linear.x, sphere_state.twist.linear.x, delta=2e-1)
+        self.assertAlmostEqual(
+            box_state.twist.linear.y, sphere_state.twist.linear.y, delta=2e-1)
+
     def test_set_entity_state_rejects_missing_frame(self) -> None:
         before = self.get_entity_state('sphere').state.pose
         set_entity_state, request = self.setup_client(
