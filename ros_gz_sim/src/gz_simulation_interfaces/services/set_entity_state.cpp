@@ -24,11 +24,13 @@
 #include <string>
 #include <unordered_set>
 
+#include <gz/sim/Link.hh>
 #include <gz/sim/Model.hh>
 #include <gz/sim/Server.hh>
 #include <gz/sim/Util.hh>
 #include <gz/sim/components/AngularVelocityCmd.hh>
 #include <gz/sim/components/LinearVelocityCmd.hh>
+#include <gz/sim/components/Pose.hh>
 #include <gz/sim/components/PoseCmd.hh>
 
 #include "../gazebo_proxy.hpp"
@@ -64,14 +66,6 @@ SetEntityState::SetEntityState(
         return;
       }
 
-      if (!request->state.header.frame_id.empty() &&
-        request->state.header.frame_id != "world")
-      {
-        response->result.result = Result::RESULT_FEATURE_UNSUPPORTED;
-        response->result.error_message = "Only the world reference frame is supported";
-        return;
-      }
-
       if (!request->set_pose && !request->set_twist && !request->set_acceleration) {
         RCLCPP_WARN_ONCE(
           this->ros_node_->get_logger(),
@@ -96,6 +90,8 @@ SetEntityState::SetEntityState(
 
       gz::msgs::WorldControlState control_msg;
       bool entity_found = false;
+      bool frame_found = true;
+      bool frame_ambiguous = false;
       bool invalid_static_state = false;
 
       this->gz_proxy_->WithEcm(
@@ -105,6 +101,49 @@ SetEntityState::SetEntityState(
             return;
           }
           entity_found = true;
+
+          gz::math::Pose3d frame_world_pose = gz::math::Pose3d::Zero;
+          gz::math::Vector3d frame_linear_vel = gz::math::Vector3d::Zero;
+          gz::math::Vector3d frame_angular_vel = gz::math::Vector3d::Zero;
+          const auto & frame_id = request->state.header.frame_id;
+          // Note: if frame_id refers to the target entity itself, the requested pose
+          // is composed with its current world pose, so repeating the request moves it again.
+          if (!frame_id.empty() && frame_id != "world") {
+            const auto frame_entities = gz::sim::entitiesFromScopedName(frame_id, ecm);
+            if (frame_entities.empty()) {
+              frame_found = false;
+              return;
+            }
+            if (frame_entities.size() > 1) {
+              frame_ambiguous = true;
+              return;
+            }
+            const auto frame_entity = *frame_entities.begin();
+            frame_world_pose = gz::sim::worldPose(frame_entity, ecm);
+
+            gz::sim::Link frame_link(frame_entity);
+            gz::sim::Model frame_model(frame_entity);
+            if (frame_link.Valid(ecm)) {
+              frame_linear_vel =
+              frame_link.WorldLinearVelocity(ecm).value_or(gz::math::Vector3d::Zero);
+              frame_angular_vel =
+              frame_link.WorldAngularVelocity(ecm).value_or(gz::math::Vector3d::Zero);
+            } else if (frame_model.Valid(ecm) && !frame_model.Static(ecm)) {
+              const auto canonical_link_entity = frame_model.CanonicalLink(ecm);
+              if (canonical_link_entity != gz::sim::kNullEntity) {
+                gz::sim::Link canonical_link(canonical_link_entity);
+                const auto * canonical_pose = ecm.Component<components::Pose>(
+                  canonical_link_entity);
+                const auto X_LM_pos = canonical_pose ?
+                canonical_pose->Data().Inverse().Pos() : gz::math::Vector3d::Zero;
+                frame_linear_vel =
+                canonical_link.WorldLinearVelocity(ecm, X_LM_pos).value_or(
+                  gz::math::Vector3d::Zero);
+                frame_angular_vel =
+                canonical_link.WorldAngularVelocity(ecm).value_or(gz::math::Vector3d::Zero);
+              }
+            }
+          }
 
           gz::sim::Model model(*entity);
           const auto nonzero = [](const auto & vector) {
@@ -123,9 +162,12 @@ SetEntityState::SetEntityState(
           }
 
           std::unordered_set<gz::sim::ComponentTypeId> component_types;
+          gz::math::Pose3d target_world_pose = gz::math::Pose3d::Zero;
           if (request->set_pose) {
             auto pose = ConvertPose(request->state.pose);
             pose.Rot().Normalize();
+            pose = frame_world_pose * pose;
+            target_world_pose = pose;
             model.SetWorldPoseCmd(ecm, pose);
             component_types.insert(components::WorldPoseCmd::typeId);
           }
@@ -134,10 +176,20 @@ SetEntityState::SetEntityState(
             // Velocity command components are consumed before the pose command updates the
             // entity pose, so convert the requested world-frame twist using the current pose.
             const auto entity_world_pose = gz::sim::worldPose(*entity, ecm);
+            const auto lever_arm =
+            (request->set_pose ? target_world_pose.Pos() : entity_world_pose.Pos()) -
+            frame_world_pose.Pos();
+            const auto world_linear_vel =
+            frame_linear_vel + frame_angular_vel.Cross(lever_arm) +
+            frame_world_pose.Rot().RotateVector(ConvertVector3(request->state.twist.linear));
+            const auto world_angular_vel =
+            frame_angular_vel +
+            frame_world_pose.Rot().RotateVector(ConvertVector3(request->state.twist.angular));
+
             const auto linear_vel_cmd_body = entity_world_pose.Rot().RotateVectorReverse(
-              ConvertVector3(request->state.twist.linear));
+              world_linear_vel);
             const auto angular_vel_cmd_body = entity_world_pose.Rot().RotateVectorReverse(
-              ConvertVector3(request->state.twist.angular));
+              world_angular_vel);
 
             ecm.SetComponentData<components::LinearVelocityCmd>(*entity, linear_vel_cmd_body);
             ecm.SetComponentData<components::AngularVelocityCmd>(*entity, angular_vel_cmd_body);
@@ -155,6 +207,17 @@ SetEntityState::SetEntityState(
       if (!entity_found) {
         response->result.result = Result::RESULT_NOT_FOUND;
         response->result.error_message = "Requested entity was not found";
+        return;
+      }
+      if (!frame_found) {
+        response->result.result = Result::RESULT_NOT_FOUND;
+        response->result.error_message = "Requested reference frame entity was not found";
+        return;
+      }
+      if (frame_ambiguous) {
+        response->result.result = Result::RESULT_OPERATION_FAILED;
+        response->result.error_message =
+          "Reference frame name is ambiguous; please use a scoped name";
         return;
       }
       if (invalid_static_state) {
