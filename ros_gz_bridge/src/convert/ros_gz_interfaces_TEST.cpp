@@ -242,3 +242,67 @@ TEST_F(GzToRosTest, ChildParameters)
   EXPECT_EQ("child_2/child_0/bool_param", ros_msg.params[4].name);
   EXPECT_EQ(kParamBoolValue, ros_msg.params[4].value.bool_value);
 }
+
+TEST(EntityWrenchTest, GzRosGzRoundTripPreservesForceOffset)
+{
+  gz::msgs::EntityWrench gz_in;
+  gz_in.mutable_entity()->set_name("link");
+  gz_in.mutable_entity()->set_type(gz::msgs::Entity::LINK);
+  gz_in.mutable_wrench()->mutable_force()->set_x(1.0);
+  gz_in.mutable_wrench()->mutable_force()->set_y(2.0);
+  gz_in.mutable_wrench()->mutable_force()->set_z(3.0);
+  gz_in.mutable_wrench()->mutable_torque()->set_x(0.1);
+  gz_in.mutable_wrench()->mutable_force_offset()->set_x(0.5);
+  gz_in.mutable_wrench()->mutable_force_offset()->set_y(-0.25);
+  gz_in.mutable_wrench()->mutable_force_offset()->set_z(0.75);
+
+  ros_gz_interfaces::msg::EntityWrench ros_mid;
+  ros_gz_bridge::convert_gz_to_ros(gz_in, ros_mid);
+
+  gz::msgs::EntityWrench gz_out;
+  ros_gz_bridge::convert_ros_to_gz(ros_mid, gz_out);
+
+  EXPECT_EQ(gz_in.entity().name(), gz_out.entity().name());
+  EXPECT_DOUBLE_EQ(gz_in.wrench().force().y(), gz_out.wrench().force().y());
+  EXPECT_DOUBLE_EQ(gz_in.wrench().torque().x(), gz_out.wrench().torque().x());
+
+  ASSERT_TRUE(gz_out.wrench().has_force_offset());
+  EXPECT_DOUBLE_EQ(0.5, gz_out.wrench().force_offset().x());
+  EXPECT_DOUBLE_EQ(-0.25, gz_out.wrench().force_offset().y());
+  EXPECT_DOUBLE_EQ(0.75, gz_out.wrench().force_offset().z());
+}
+
+TEST(EntityWrenchTest, RosGzRosRoundTripPreservesForceOffset)
+{
+  ros_gz_interfaces::msg::EntityWrench ros_in;
+  ros_in.entity.name = "link";
+  ros_in.entity.type = ros_gz_interfaces::msg::Entity::LINK;
+  ros_in.wrench.force.z = 3.0;
+  ros_in.force_offset.x = 0.5;
+  ros_in.force_offset.y = -0.25;
+  ros_in.force_offset.z = 0.75;
+
+  gz::msgs::EntityWrench gz_mid;
+  ros_gz_bridge::convert_ros_to_gz(ros_in, gz_mid);
+  EXPECT_DOUBLE_EQ(0.5, gz_mid.wrench().force_offset().x());
+  EXPECT_DOUBLE_EQ(-0.25, gz_mid.wrench().force_offset().y());
+  EXPECT_DOUBLE_EQ(0.75, gz_mid.wrench().force_offset().z());
+
+  ros_gz_interfaces::msg::EntityWrench ros_out;
+  ros_gz_bridge::convert_gz_to_ros(gz_mid, ros_out);
+  EXPECT_EQ(ros_in.force_offset, ros_out.force_offset);
+  EXPECT_EQ(ros_in.wrench, ros_out.wrench);
+}
+
+TEST(EntityWrenchTest, MissingForceOffsetIsZero)
+{
+  gz::msgs::EntityWrench gz_in;
+  gz_in.mutable_wrench()->mutable_force()->set_x(1.0);
+  ASSERT_FALSE(gz_in.wrench().has_force_offset());
+
+  ros_gz_interfaces::msg::EntityWrench ros_out;
+  ros_gz_bridge::convert_gz_to_ros(gz_in, ros_out);
+  EXPECT_EQ(0.0, ros_out.force_offset.x);
+  EXPECT_EQ(0.0, ros_out.force_offset.y);
+  EXPECT_EQ(0.0, ros_out.force_offset.z);
+}

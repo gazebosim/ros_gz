@@ -978,12 +978,18 @@ void createTestMsg(ros_gz_interfaces::msg::EntityWrench & _msg)
   createTestMsg(_msg.header);
   createTestMsg(_msg.entity);
   createTestMsg(_msg.wrench);
+  _msg.force_offset.x = 4.0;
+  _msg.force_offset.y = 5.0;
+  _msg.force_offset.z = 6.0;
 }
 
 void compareTestMsg(const std::shared_ptr<ros_gz_interfaces::msg::EntityWrench> & _msg)
 {
   ros_gz_interfaces::msg::EntityWrench expected_msg;
   createTestMsg(expected_msg);
+  EXPECT_EQ(expected_msg.force_offset.x, _msg->force_offset.x);
+  EXPECT_EQ(expected_msg.force_offset.y, _msg->force_offset.y);
+  EXPECT_EQ(expected_msg.force_offset.z, _msg->force_offset.z);
 
   compareTestMsg(std::make_shared<std_msgs::msg::Header>(_msg->header));
   compareTestMsg(std::make_shared<ros_gz_interfaces::msg::Entity>(_msg->entity));

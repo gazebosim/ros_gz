@@ -74,6 +74,13 @@ Arguments
 ``verbosity_level``
     Gazebo verbosity 0–4; forwarded to ``gz sim --verbose``.
 
+``simulation_interfaces``
+    When ``true`` (the default), offers the ROS simulation interfaces
+    (``simulation_interfaces``). They keep a copy of the world's state through
+    Gazebo's world state topic, which makes Gazebo serialize the state of the
+    world while it runs; ``false`` leaves them out, for worlds that don't use
+    them.
+
 GzSpawnModel
 ------------
 
