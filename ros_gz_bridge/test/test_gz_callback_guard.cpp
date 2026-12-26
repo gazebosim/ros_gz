@@ -82,3 +82,42 @@ TEST(GzCallbackGuard, CloseWaitsForARunningCallback)
   EXPECT_TRUE(callback_finished);
   EXPECT_TRUE(close_returned);
 }
+
+// std::mutex is not fair: with callbacks queued back to back, the Gazebo thread
+// can take the lock again before a waiting Close() gets it. Close() has to
+// publish the closed state before it waits for the lock, so the next callback
+// is skipped and the lock frees up.
+TEST(GzCallbackGuard, CloseReturnsWhileCallbacksKeepArriving)
+{
+  // The starvation is rare (about 1 in 60 closes on one machine), so close many guards.
+  for (int round = 0; round < 100; ++round) {
+    GzCallbackGuard guard;
+    std::atomic<bool> stop{false};
+    std::atomic<int> ran{0};
+
+    auto hammer = [&]
+      {
+        while (!stop) {
+          guard.Run(
+            [&]
+            {
+              ++ran;
+              const auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(200);
+              while (std::chrono::steady_clock::now() < end) {}
+            });
+        }
+      };
+    std::thread first(hammer);
+    std::thread second(hammer);
+    while (ran < 100) {std::this_thread::yield();}
+
+    auto closed = std::async(std::launch::async, [&guard] {guard.Close();});
+    const bool returned = closed.wait_for(std::chrono::seconds(3)) == std::future_status::ready;
+
+    stop = true;  // lets the hammering threads, and a stuck Close(), finish
+    first.join();
+    second.join();
+    closed.wait();
+    ASSERT_TRUE(returned) << "Close() did not return within 3 s of callbacks, round " << round;
+  }
+}
