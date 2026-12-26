@@ -22,6 +22,7 @@
 
 #include "bridge_handle.hpp"
 #include "bridge_handle_gz_to_ros_parameters.hpp"
+#include "gz_callback_guard.hpp"
 
 namespace ros_gz_bridge
 {
@@ -65,7 +66,16 @@ protected:
   std::shared_ptr<gz::transport::Node> gz_subscriber_ = {nullptr};
 
   /// \brief ROS publisher, populated when publisher active
+  ///
+  /// The Gazebo callback only holds this weakly and uses it under callback_guard_.
+  /// Close callback_guard_ before releasing or replacing it on any path (see
+  /// StopSubscriber): otherwise a Gazebo thread running the callback can end up
+  /// holding the last reference and destroy the publisher on that thread.
   rclcpp::PublisherBase::SharedPtr ros_publisher_ = {nullptr};
+
+  /// \brief Shared with the Gazebo callback; closed before the publisher is released.
+  /// A new guard is made for every subscription, so a lazy bridge can restart.
+  std::shared_ptr<GzCallbackGuard> callback_guard_ = {nullptr};
 
   /// \brief GZ to ROS parameters
   BridgeHandleGzToRosParameters gz_to_ros_parameters_;

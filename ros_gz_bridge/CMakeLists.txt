@@ -366,6 +366,18 @@ if(BUILD_TESTING)
     ${std_msgs_TARGETS}
   )
 
+  ament_add_gtest(${PROJECT_NAME}_gz_callback_guard test/test_gz_callback_guard.cpp)
+  target_include_directories(${PROJECT_NAME}_gz_callback_guard PRIVATE src)
+
+  ament_add_gtest(${PROJECT_NAME}_gz_to_ros_teardown test/test_gz_to_ros_teardown.cpp
+    TIMEOUT 120)
+  target_include_directories(${PROJECT_NAME}_gz_to_ros_teardown PRIVATE src)
+  target_link_libraries(${PROJECT_NAME}_gz_to_ros_teardown
+    ${bridge_lib}
+    rclcpp::rclcpp
+    ${std_msgs_TARGETS}
+  )
+
   ament_add_gtest(${PROJECT_NAME}_node_lifetime test/test_node_lifetime.cpp)
   target_link_libraries(${PROJECT_NAME}_node_lifetime ${bridge_lib} rclcpp::rclcpp)
 endif()

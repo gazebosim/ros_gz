@@ -145,16 +145,30 @@ public:
     const std::string & topic_name,
     size_t /*queue_size*/,
     rclcpp::PublisherBase::SharedPtr ros_pub,
-    const BridgeHandleGzToRosParameters & gz_to_ros_parameters) override
+    const BridgeHandleGzToRosParameters & gz_to_ros_parameters,
+    std::shared_ptr<GzCallbackGuard> callback_guard) override
   {
     auto pub = std::dynamic_pointer_cast<rclcpp::Publisher<ROS_T>>(ros_pub);
     if (pub == nullptr) {
       return;
     }
+    // Gazebo Transport runs this callback on its own thread from a copy of its
+    // handler list, so it can still be running after Unsubscribe() or after the
+    // bridge is gone. It therefore holds the publisher weakly, and only touches it
+    // while holding the guard that the bridge handle closes before it lets go of the
+    // publisher. Otherwise the last reference to the publisher could be dropped
+    // here, after rclcpp has shut down.
+    std::weak_ptr<rclcpp::Publisher<ROS_T>> weak_pub = pub;
     std::function<void(const GZ_T &)> subCb =
-      [this, pub, gz_to_ros_parameters](const GZ_T & _msg)
+      [weak_pub, callback_guard, gz_to_ros_parameters](const GZ_T & _msg)
       {
-        this->gz_callback(_msg, pub, gz_to_ros_parameters);
+        callback_guard->Run(
+          [&]
+          {
+            if (auto locked_pub = weak_pub.lock()) {
+              gz_callback(_msg, locked_pub, gz_to_ros_parameters);
+            }
+          });
       };
 
     // Ignore messages that are published from this bridge.
