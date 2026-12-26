@@ -15,6 +15,7 @@
 #ifndef GZ_CALLBACK_GUARD_HPP_
 #define GZ_CALLBACK_GUARD_HPP_
 
+#include <atomic>
 #include <mutex>
 
 namespace ros_gz_bridge
@@ -44,6 +45,7 @@ public:
   bool Run(F && fn)
   {
     std::lock_guard<std::mutex> lock(mutex_);
+    // Checked under the lock: a callback that holds it has already passed this test.
     if (closed_) {
       return false;
     }
@@ -55,13 +57,15 @@ public:
   /// Do not hold the lock while calling into Gazebo Transport.
   void Close()
   {
-    std::lock_guard<std::mutex> lock(mutex_);
+    // Set before taking the lock. std::mutex is not fair, so callbacks queued back to back can
+    // keep winning it; once closed_ is set, the next one returns at once and frees the lock.
     closed_ = true;
+    std::lock_guard<std::mutex> lock(mutex_);
   }
 
 private:
   std::mutex mutex_;
-  bool closed_{false};
+  std::atomic<bool> closed_{false};
 };
 
 }  // namespace ros_gz_bridge
