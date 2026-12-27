@@ -97,7 +97,7 @@ GazeboProxy::GazeboProxy(
       std::function<void(const gz::msgs::Scene &)> resetHandler = [this](const auto &) {
           {
             std::lock_guard<std::mutex> lk(this->reset_detected_mutex_);
-            this->reset_detected_ = true;
+            ++this->reset_count_;
             this->reset_detected_cv_.notify_all();
           }
           // Use std::async since InitializeAllCanonicalLinks eventually makes a service call, which
@@ -278,16 +278,18 @@ bool GazeboProxy::AssertUpdatedWorldStats(simulation_interfaces::msg::Result & r
   return true;
 }
 
-bool GazeboProxy::WaitForResetDetected()
+uint64_t GazeboProxy::ResetCount() const
+{
+  std::lock_guard<std::mutex> lk(this->reset_detected_mutex_);
+  return this->reset_count_;
+}
+
+bool GazeboProxy::WaitForResetSince(uint64_t previous_count)
 {
   std::unique_lock lk(this->reset_detected_mutex_);
-  this->reset_detected_ = false;
-  if(!this->reset_detected_cv_.wait_for(
-    lk, std::chrono::milliseconds(kGzServiceTimeoutMs), [this] {return this->reset_detected_;}))
-  {
-    return false;
-  }
-  return this->reset_detected_;
+  return this->reset_detected_cv_.wait_for(
+    lk, std::chrono::milliseconds(kGzServiceTimeoutMs),
+    [this, previous_count] {return this->reset_count_ > previous_count;});
 }
 
 bool GazeboProxy::InitializeGazeboConnection()

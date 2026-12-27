@@ -17,7 +17,6 @@
 #include <gz/msgs/boolean.pb.h>
 #include <gz/msgs/world_control.pb.h>
 
-#include <future>
 #include <memory>
 
 #include "../gazebo_proxy.hpp"
@@ -45,11 +44,6 @@ ResetSimulation::ResetSimulation(
   }
   this->services_handle_ = ros_node->create_service<ResetSimulationSrv>(
     "reset_simulation", [this, control_service](RequestPtr request, ResponsePtr response) {
-      auto reset_detected_future = std::async(std::launch::async, [this]
-      {
-        return this->gz_proxy_->WaitForResetDetected();
-      });
-
       using Result = simulation_interfaces::msg::Result;
       if (
         request->scope != ResetSimulationSrv::Request::SCOPE_DEFAULT &&
@@ -60,6 +54,10 @@ ResetSimulation::ResetSimulation(
         "Only reset scopes SCOPE_DEFAULT and SCOPE_ALL are supported";
         return;
       }
+
+      // Snapshot the reset count before sending the request so a reset completed before
+      // WaitForResetSince() is entered cannot be missed.
+      const auto reset_count_before = this->gz_proxy_->ResetCount();
 
       gz::msgs::WorldControl gz_request;
       gz_request.set_pause(this->gz_proxy_->Paused());
@@ -73,20 +71,23 @@ ResetSimulation::ResetSimulation(
       if (!executed) {
         response->result.result = Result::RESULT_OPERATION_FAILED;
         response->result.error_message = "Timed out while trying to reset simulation";
-      } else if (result && reply.data()) {
-        response->result.result = Result::RESULT_OK;
-      } else {
+        return;
+      }
+      if (!result || !reply.data()) {
         response->result.result = Result::RESULT_OPERATION_FAILED;
         response->result.error_message = "Unknown error while trying to reset simulation";
+        return;
       }
 
       // Since the "control" service is asynchronous, getting results from the service doesn't mean
-      // the request has taken effect. Therefore, we wait here until the desired state is reached or
-      // a timeout occurs.
-      if (!reset_detected_future.get()) {
+      // the request has taken effect. Therefore, we wait here until the reset is observed or a
+      // timeout occurs.
+      if (!this->gz_proxy_->WaitForResetSince(reset_count_before)) {
         response->result.result = Result::RESULT_OPERATION_FAILED;
         response->result.error_message = "Timed out while trying to reset simulation";
+        return;
       }
+      response->result.result = Result::RESULT_OK;
     });
 
   RCLCPP_INFO_STREAM(
