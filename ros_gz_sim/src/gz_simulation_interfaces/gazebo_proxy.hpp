@@ -146,9 +146,13 @@ public:
   /// \return True if the world stats has been updated before a timeout occurred.
   bool AssertUpdatedWorldStats(simulation_interfaces::msg::Result & result);
 
-  /// \brief Wait until simulation reset is detected
-  /// \return True if reset was detected.
-  bool WaitForResetDetected();
+  /// \brief Return the number of simulation resets detected so far.
+  uint64_t ResetCount() const;
+
+  /// \brief Wait until a simulation reset newer than \p previous_count is detected.
+  /// \param[in] previous_count Reset count captured before issuing the reset request.
+  /// \return True if a reset was detected before the timeout expired.
+  bool WaitForResetSince(uint64_t previous_count);
 
   /// \brief Amount of time to wait for a Gazebo service to become available.
   static constexpr unsigned int kGzServiceTimeoutMs{5000};
@@ -280,10 +284,10 @@ private:
   /// \brief Holds the future returned by a std::async call made when a sim reset occurs.
   std::future<void> initialize_canonical_links_;
 
-  /// \brief Whether simulation reset was detected
-  bool reset_detected_{false};
+  /// \brief Number of simulation resets detected so far.
+  uint64_t reset_count_{0};
 
-  /// \brief Mutex to synchronize access to reset_detected_
+  /// \brief Mutex to synchronize access to reset_count_
   mutable std::mutex reset_detected_mutex_;
 
   /// \brief Conditional variable used for waiting on reset detected.
